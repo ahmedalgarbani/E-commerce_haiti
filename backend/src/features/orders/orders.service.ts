@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, or, type SQL } from 'drizzle-orm';
 import { SYSTEM_ACTOR, type Actor } from '../../common/actor.js';
 import type { Page } from '../../common/fields.js';
 import { formatMoney, roundMoney } from '../../common/money.js';
@@ -16,6 +16,9 @@ import type { OrderQuery, PaymentInput, PricingUpdate, StatusInput } from './ord
 
 type Order = typeof orders.$inferSelect;
 type OrderItem = typeof orderItems.$inferSelect;
+
+/** An order as the list shows it: enough of its items to know what to cook. */
+type OrderRow = Order & { items: Pick<OrderItem, 'id' | 'name' | 'quantity' | 'kind'>[]; nextStatuses: OrderStatus[] };
 
 const OPEN_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
 
@@ -49,7 +52,7 @@ export class OrdersService {
     private readonly catalog: CatalogService,
   ) {}
 
-  async list(query: OrderQuery): Promise<Page<Order & { itemCount: number; customCount: number; nextStatuses: OrderStatus[] }>> {
+  async list(query: OrderQuery): Promise<Page<OrderRow>> {
     const { timeZone } = await this.settings.get('general');
     const where = and(
       query.status === 'open' ? inArray(orders.status, OPEN_STATUSES) : query.status ? eq(orders.status, query.status) : undefined,
@@ -58,33 +61,18 @@ export class OrdersService {
       withinDays(orders.createdAt, query.from, query.to, timeZone),
       query.q ? matches(query.q) : undefined,
     );
-    const counts = this.db
-      .select({
-        orderId: orderItems.orderId,
-        itemCount: sql<number>`sum(${orderItems.quantity})::int`.as('item_count'),
-        customCount: sql<number>`count(*) filter (where ${orderItems.kind} = 'custom')::int`.as('custom_count'),
-      })
-      .from(orderItems)
-      .groupBy(orderItems.orderId)
-      .as('counts');
     const [rows, [found]] = await Promise.all([
-      this.db
-        .select({ order: orders, itemCount: counts.itemCount, customCount: counts.customCount })
-        .from(orders)
-        .leftJoin(counts, eq(counts.orderId, orders.id))
-        .where(where)
-        .orderBy(desc(orders.createdAt))
-        .limit(query.pageSize)
-        .offset((query.page - 1) * query.pageSize),
+      this.db.query.orders.findMany({
+        where,
+        with: { items: { columns: { id: true, name: true, quantity: true, kind: true }, orderBy: asc(orderItems.sortOrder) } },
+        orderBy: desc(orders.createdAt),
+        limit: query.pageSize,
+        offset: (query.page - 1) * query.pageSize,
+      }),
       this.db.select({ total: count() }).from(orders).where(where),
     ]);
     return {
-      rows: rows.map(({ order, itemCount, customCount }) => ({
-        ...order,
-        itemCount: itemCount ?? 0,
-        customCount: customCount ?? 0,
-        nextStatuses: nextStatuses(order.status, order.type),
-      })),
+      rows: rows.map((order) => ({ ...order, nextStatuses: nextStatuses(order.status, order.type) })),
       total: found?.total ?? 0,
       page: query.page,
       pageSize: query.pageSize,

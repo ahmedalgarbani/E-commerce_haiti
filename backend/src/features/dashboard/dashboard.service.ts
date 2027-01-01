@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, sql } from 'd
 import { addDays, dayAfter, dayStart, localDay } from '../../common/time.js';
 import { InjectDb, type Database } from '../../database/database.module.js';
 import { eventBookings, orderItems, orders, products, reviews } from '../../database/schema/index.js';
+import type { Permission } from '../auth/permissions.js';
 import { SettingsService } from '../settings/settings.service.js';
 
 const ACTIVE = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'] as const;
@@ -59,6 +60,28 @@ export class DashboardService {
       /** Without this number customers have nowhere to be sent. */
       isWhatsappMissing: !contact.whatsapp,
     };
+  }
+
+  /** A few numbers every admin screen keeps an eye on. Nobody gets one their role may not see. */
+  async pulse(permissions: readonly Permission[]) {
+    const sees = (permission: Permission) => permissions.includes(permission);
+    const [waiting, newest] = await Promise.all([this.waiting(), sees('orders.view') ? this.newestOrder() : null]);
+    return {
+      newest,
+      pending: sees('orders.view') ? waiting.pending : 0,
+      unpriced: sees('orders.view') ? waiting.unpriced : 0,
+      reviews: sees('reviews.manage') ? waiting.reviews : 0,
+      bookings: sees('events.manage') ? waiting.bookings : 0,
+    };
+  }
+
+  private async newestOrder() {
+    const [order] = await this.db
+      .select({ id: orders.id, number: orders.number, customerName: orders.customerName })
+      .from(orders)
+      .orderBy(desc(orders.number))
+      .limit(1);
+    return order ?? null;
   }
 
   private inRange = (from: string, to: string, timeZone: string) =>
