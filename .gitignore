@@ -1,0 +1,22 @@
+# Dependencies and builds
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Pictures uploaded from the site
+uploads/
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+*.log
