@@ -29,13 +29,24 @@ export function plural(count: number, { one, two, few, many }: Forms): string {
 export const ITEMS: Forms = { one: 'صنف واحد', two: 'صنفين', few: 'أصناف', many: 'صنفًا' };
 export const PEOPLE: Forms = { one: 'شخص واحد', two: 'شخصين', few: 'أشخاص', many: 'شخصًا' };
 export const REVIEWS: Forms = { one: 'تقييم واحد', two: 'تقييمين', few: 'تقييمات', many: 'تقييمًا' };
+export const ORDERS: Forms = { one: 'طلب واحد', two: 'طلبين', few: 'طلبات', many: 'طلبًا' };
 export const SEATS: Forms = { one: 'مقعد واحد', two: 'مقعدين', few: 'مقاعد', many: 'مقعدًا' };
 const DAYS: Forms = { one: 'يوم', two: 'يومين', few: 'أيام', many: 'يومًا' };
 const HOURS: Forms = { one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة' };
 const MINUTES: Forms = { one: 'دقيقة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة' };
 
+export const days = (count: number) => plural(count, DAYS);
 export const hours = (count: number) => plural(count, HOURS);
 export const minutes = (count: number) => plural(count, MINUTES);
+
+/** How long ago, in one unit. Beyond a month the date itself is clearer, so callers show that instead. */
+export function ago(iso: string, now: number): string {
+  const passed = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (passed < 1) return 'الآن';
+  if (passed < 60) return `قبل ${minutes(passed)}`;
+  if (passed < 1440) return `قبل ${hours(Math.floor(passed / 60))}`;
+  return `قبل ${days(Math.floor(passed / 1440))}`;
+}
 
 function formatter(timeZone: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, ...options });
@@ -70,8 +81,8 @@ export function wallClock(time: string): string {
 export function timeLeft(until: string, now = Date.now()): string | null {
   const left = Math.floor((new Date(until).getTime() - now) / 60_000);
   if (left <= 0) return null;
-  const days = Math.floor(left / 1440);
+  const wholeDays = Math.floor(left / 1440);
   const restHours = Math.floor((left % 1440) / 60);
-  const parts = days > 0 ? [plural(days, DAYS), restHours && plural(restHours, HOURS)] : [restHours && plural(restHours, HOURS), left % 60 && plural(left % 60, MINUTES)];
+  const parts = wholeDays > 0 ? [days(wholeDays), restHours && hours(restHours)] : [restHours && hours(restHours), left % 60 && minutes(left % 60)];
   return parts.filter(Boolean).join(' و');
 }

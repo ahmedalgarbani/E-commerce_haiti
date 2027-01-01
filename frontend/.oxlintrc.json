@@ -21,6 +21,7 @@
     "react/exhaustive-deps": "warn",
     "nextjs/no-img-element": "off",
     "unicorn/consistent-function-scoping": "off",
-    "jsx-a11y/prefer-tag-over-role": "off"
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "react/no-unstable-nested-components": ["warn", { "allowAsProps": true }]
   }
 }

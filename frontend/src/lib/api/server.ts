@@ -1,5 +1,6 @@
 import 'server-only';
-import type { EventPage, Menu, Offer, ProductPage, RestaurantEvent, Review, ReviewHighlight, Storefront, TrackedOrder } from './types';
+import { cookies } from 'next/headers';
+import type { Account, EventPage, Menu, Offer, ProductPage, RestaurantEvent, Review, ReviewHighlight, Storefront, TrackedOrder } from './types';
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
 
@@ -31,3 +32,12 @@ export const getEvent = (slug: string) => read<EventPage>(`/events/${encodeURICo
 export const getReviews = (productId: string) => must<Review[]>(`/products/${productId}/reviews`, 'reviews');
 export const getOrder = (token: string) => read<TrackedOrder>(`/orders/${encodeURIComponent(token)}`);
 export const getReviewHighlights = () => must<ReviewHighlight[]>('/reviews/highlights', 'reviews');
+
+/** The person behind this request, or null for a guest. */
+export async function getMe(): Promise<Account | null> {
+  const session = (await cookies()).get('sid');
+  if (!session) return null;
+  const response = await fetch(`${API}/api/auth/me`, { headers: { cookie: `sid=${session.value}` }, cache: 'no-store' });
+  if (!response.ok) throw new Error(`The API answered ${response.status} to /auth/me`);
+  return ((await response.json()) as { user: Account | null }).user;
+}

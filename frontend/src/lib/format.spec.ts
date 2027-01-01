@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ITEMS, money, plural, timeLeft, wallClock } from './format';
+import { ago, ITEMS, money, plural, timeLeft, wallClock } from './format';
 
 describe('plural', () => {
   it('follows Arabic counting', () => {
@@ -22,6 +22,14 @@ describe('time', () => {
     expect(timeLeft('2027-01-03T05:30:00Z', now)).toBe('يومين و5 ساعات');
     expect(timeLeft('2027-01-01T01:20:00Z', now)).toBe('ساعة و20 دقيقة');
     expect(timeLeft('2026-12-31T00:00:00Z', now)).toBeNull();
+  });
+
+  it('says how long ago in one unit', () => {
+    const now = Date.parse('2027-01-10T12:00:00Z');
+    expect(ago('2027-01-10T11:59:40Z', now)).toBe('الآن');
+    expect(ago('2027-01-10T11:55:00Z', now)).toBe('قبل 5 دقائق');
+    expect(ago('2027-01-10T10:00:00Z', now)).toBe('قبل ساعتين');
+    expect(ago('2027-01-09T10:00:00Z', now)).toBe('قبل يوم');
   });
 
   it('reads a 24-hour clock aloud', () => {
