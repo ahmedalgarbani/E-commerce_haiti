@@ -1,10 +1,8 @@
 import { Clock, MapPin, Ticket } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
-import { Picture } from '@/components/picture';
 import { Qamariya } from '@/components/qamariya/qamariya';
 import { cx } from '@/lib/cx';
 import { clock, dayParts, money, plural, SEATS } from '@/lib/format';
-import { isCutout } from '@/lib/image';
 import { patternAt, toneAt } from '@/lib/tones';
 import type { RestaurantEvent, Settings } from '@/lib/api/types';
 
@@ -59,8 +57,4 @@ export function Seats({ event }: { event: RestaurantEvent }) {
       {isFull ? 'اكتملت المقاعد' : event.seatsLeft <= FEW_SEATS ? `باقي ${plural(event.seatsLeft, SEATS)} فقط` : 'الحجز مفتوح'}
     </p>
   );
-}
-
-export function EventPicture({ src, className }: { src: string; className?: string }) {
-  return <Picture src={src} alt="" sizes="(min-width: 48rem) 34rem, 90vw" className={cx(className, !isCutout(src) && 'rounded-3xl object-cover')} isUrgent />;
 }

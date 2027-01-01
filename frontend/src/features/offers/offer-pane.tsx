@@ -68,7 +68,7 @@ export function OfferPane({ offer, href, tone, currency, isLarge = false, classN
         </h3>
         <p className={cx('mt-1.5 opacity-90', isLarge ? 'max-w-[32ch]' : 'max-w-[24ch] text-sm')}>{offer.description}</p>
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium">
+      <div className={cx('mt-5 flex gap-x-5 gap-y-2.5 text-sm font-medium', isLarge ? 'flex-wrap items-center' : 'max-w-[64%] flex-col items-start')}>
         {offer.code && <CouponButton code={offer.code} />}
         {offer.endsAt && (
           <span className="flex items-center gap-1.5">
