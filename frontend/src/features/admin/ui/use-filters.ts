@@ -11,7 +11,8 @@ export function useFilters<Name extends string>(...names: Name[]) {
   const pathname = usePathname();
 
   const change = (patch: Partial<Record<Name | 'page', string>>) => {
-    const next = new URLSearchParams(params);
+    // Read from the address itself: two quick changes in a row must not undo each other.
+    const next = new URLSearchParams(window.location.search);
     next.delete('page');
     for (const [name, value] of Object.entries(patch) as [string, string | undefined][]) {
       if (value) next.set(name, value);

@@ -167,6 +167,23 @@
   .records tbody tr:hover {
     background: color-mix(in oklab, var(--sunken), transparent 45%);
   }
+  .records .is-group th {
+    padding-block: 1.5rem 0.6rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .records tbody tr.is-group:first-child th {
+    border-top: 0;
+  }
+  .records tbody tr.is-group:hover {
+    background: none;
+  }
+  .records .is-group + tr td {
+    border-top: 0;
+  }
   .records .is-number {
     font-variant-numeric: tabular-nums;
   }
@@ -198,6 +215,18 @@
     }
     .records tr + tr {
       border-top: 1px solid var(--line);
+    }
+    .records .is-group {
+      display: block;
+      padding-block: 1.4rem 0;
+    }
+    .records .is-group th {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .records .is-group + tr {
+      border-top: 0;
     }
     .records td {
       grid-column: 1;

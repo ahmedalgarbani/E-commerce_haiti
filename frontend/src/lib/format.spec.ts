@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, ITEMS, money, plural, timeLeft, wallClock } from './format';
+import { ago, dayName, ITEMS, money, plural, timeLeft, wallClock } from './format';
 
 describe('plural', () => {
   it('follows Arabic counting', () => {
@@ -11,8 +11,8 @@ describe('plural', () => {
 
 describe('money', () => {
   it('shows only the digits the currency uses', () => {
-    expect(money(12500, { code: 'YER', symbol: 'ر.ي', decimals: 0 })).toBe('12,500 ر.ي');
-    expect(money(12.5, { code: 'SAR', symbol: 'ر.س', decimals: 2 })).toBe('12.5 ر.س');
+    expect(money(12500, { code: 'YER', symbol: 'ر.ي', decimals: 0 })).toBe('12,500\u00a0ر.ي');
+    expect(money(12.5, { code: 'SAR', symbol: 'ر.س', decimals: 2 })).toBe('12.5\u00a0ر.س');
   });
 });
 
@@ -34,5 +34,18 @@ describe('time', () => {
 
   it('reads a 24-hour clock aloud', () => {
     expect([wallClock('00:00'), wallClock('10:00'), wallClock('12:30'), wallClock('23:30')]).toEqual(['12 ص', '10 ص', '12:30 م', '11:30 م']);
+  });
+});
+
+describe('dayName', () => {
+  const now = Date.parse('2027-01-02T22:30:00Z'); // half past one in the night of the 3rd in Aden
+  it('follows the restaurant clock, not the reader', () => {
+    expect(dayName('2027-01-02T21:05:00Z', now, 'Asia/Aden')).toBe('اليوم');
+    expect(dayName('2027-01-02T20:55:00Z', now, 'Asia/Aden')).toBe('أمس');
+  });
+  it('writes the date after that, and the year once it is another one', () => {
+    expect(dayName('2027-01-01T09:00:00Z', now, 'Asia/Aden')).toContain('يناير');
+    expect(dayName('2027-01-01T09:00:00Z', now, 'Asia/Aden')).not.toContain('2027');
+    expect(dayName('2026-12-20T09:00:00Z', now, 'Asia/Aden')).toContain('2026');
   });
 });

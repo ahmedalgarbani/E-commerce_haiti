@@ -7,7 +7,8 @@ export const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'ا
 
 export const number = (value: number, decimals = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals }).format(value);
 
-export const money = (amount: number, currency: Currency) => `${number(amount, currency.decimals)} ${currency.symbol}`;
+/** The space does not break, so a figure never loses its currency to the next line. */
+export const money = (amount: number, currency: Currency) => `${number(amount, currency.decimals)}\u00a0${currency.symbol}`;
 
 interface Forms {
   one: string;
@@ -57,6 +58,16 @@ export const longDate = (iso: string, timeZone: string) =>
 
 export const shortDate = (iso: string, timeZone: string) =>
   formatter(timeZone, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+
+/** «اليوم» and «أمس» while they are close, the full date after that. */
+export function dayName(iso: string, now: number, timeZone: string): string {
+  const day = (at: Date) => formatter(timeZone, { day: 'numeric', month: 'numeric', year: 'numeric' }).format(at);
+  const year = (at: Date) => formatter(timeZone, { year: 'numeric' }).format(at);
+  const date = new Date(iso);
+  if (day(date) === day(new Date(now))) return 'اليوم';
+  if (day(date) === day(new Date(now - 24 * 3_600_000))) return 'أمس';
+  return year(date) === year(new Date(now)) ? longDate(iso, timeZone) : `${longDate(iso, timeZone)} ${year(date)}`;
+}
 
 export const clock = (iso: string, timeZone: string) =>
   formatter(timeZone, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));

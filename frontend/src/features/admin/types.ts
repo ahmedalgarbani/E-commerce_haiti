@@ -216,6 +216,8 @@ export interface Booking {
   guests: number;
   note: string;
   status: BookingStatus;
+  /** Opens a chat with the guest, already saying what the booking's status calls for. */
+  guestWhatsappUrl: string;
   createdAt: string;
 }
 

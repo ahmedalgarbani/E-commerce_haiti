@@ -2,7 +2,7 @@
 
 import { CaretLeft, CaretRight } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { IconButton } from '@/components/ui/button';
 import { cx } from '@/lib/cx';
 import { number } from '@/lib/format';
@@ -26,12 +26,14 @@ interface Props<Row> {
   keyOf: (row: Row) => string;
   /** Makes the whole row open a page. */
   hrefOf?: (row: Row) => string;
+  /** Puts a heading above every run of rows that share it, such as the day of a movement. */
+  groupOf?: (row: Row) => string;
   /** A newer answer is on its way. */
   isStale?: boolean;
 }
 
 /** A table on a wide screen, and the same rows as a list of cards on a phone. */
-export function Table<Row>({ label, columns, rows, keyOf, hrefOf, isStale }: Props<Row>) {
+export function Table<Row>({ label, columns, rows, keyOf, hrefOf, groupOf, isStale }: Props<Row>) {
   return (
     <table className={cx('records transition-opacity', isStale && 'opacity-55')}>
       <caption className="sr-only">{label}</caption>
@@ -43,23 +45,34 @@ export function Table<Row>({ label, columns, rows, keyOf, hrefOf, isStale }: Pro
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={keyOf(row)}>
-            {columns.map(({ head, cell, onPhone = 'line', isNumber, isActive, className }, i) => (
-              <td
-                key={head}
-                data-label={head}
-                className={cx(onPhone !== 'main' && `on-phone-${onPhone}`, isNumber && 'is-number', isActive && 'is-active-cell', className)}
-              >
-                {i === 0 && hrefOf ? (
-                  <Link href={hrefOf(row)} className="after:absolute after:inset-0 after:content-['']">{cell(row)}</Link>
-                ) : (
-                  cell(row)
-                )}
-              </td>
-            ))}
-          </tr>
-        ))}
+        {rows.map((row, place) => {
+          const group = groupOf?.(row);
+          const startsGroup = group !== undefined && (place === 0 || group !== groupOf?.(rows[place - 1]!));
+          return (
+            <Fragment key={keyOf(row)}>
+              {startsGroup && (
+                <tr className="is-group">
+                  <th scope="rowgroup" colSpan={columns.length}>{group}</th>
+                </tr>
+              )}
+              <tr>
+                {columns.map(({ head, cell, onPhone = 'line', isNumber, isActive, className }, i) => (
+                  <td
+                    key={head}
+                    data-label={head}
+                    className={cx(onPhone !== 'main' && `on-phone-${onPhone}`, isNumber && 'is-number', isActive && 'is-active-cell', className)}
+                  >
+                    {i === 0 && hrefOf ? (
+                      <Link href={hrefOf(row)} className="after:absolute after:inset-0 after:content-['']">{cell(row)}</Link>
+                    ) : (
+                      cell(row)
+                    )}
+                  </td>
+                ))}
+              </tr>
+            </Fragment>
+          );
+        })}
       </tbody>
     </table>
   );
