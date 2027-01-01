@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "seed:demo": "node dist/database/seed/demo.js"
+    "seed:demo": "node dist/database/seed/demo.js",
+    "reset-password": "node dist/features/auth/reset-password.js"
   },
   "dependencies": {
     "@nestjs/common": "^12.8.0",
