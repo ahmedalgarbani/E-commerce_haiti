@@ -8,6 +8,7 @@ import { BookingForm } from '@/features/events/booking-form';
 import { getEvent, getStorefront } from '@/lib/api/server';
 import { clock, longDate, money } from '@/lib/format';
 import { eventData, linkCard, trailData } from '@/lib/seo';
+import { snippet } from '@/lib/snippet';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -18,11 +19,18 @@ const find = async (params: Props['params']) => getEvent(decodeURIComponent((awa
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [event, shop] = await Promise.all([find(params), getStorefront()]);
   if (!event) return {};
+  const { timeZone, currency } = shop.general;
+  const description = snippet(
+    event.summary || event.description,
+    `${longDate(event.startsAt, timeZone)} الساعة ${clock(event.startsAt, timeZone)}${event.location && ` في ${event.location}`}`,
+    event.pricePerGuest !== null && `${money(event.pricePerGuest, currency)} للشخص`,
+    'احجز مقعدك من الموقع',
+  );
   return {
     title: event.title,
-    description: event.summary || event.description.slice(0, 160),
+    description,
     alternates: { canonical: `/events/${event.slug}` },
-    openGraph: { title: event.title, description: event.summary, images: linkCard(shop, event.image) },
+    openGraph: { title: event.title, description, images: linkCard(shop, event.image) },
   };
 }
 

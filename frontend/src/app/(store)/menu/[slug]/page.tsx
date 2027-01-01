@@ -11,8 +11,9 @@ import { ProductCard, Spice } from '@/features/menu/product-card';
 import { Reviews } from '@/features/reviews/reviews';
 import { Stars } from '@/features/reviews/stars';
 import { getMenu, getProduct, getReviews, getStorefront } from '@/lib/api/server';
-import { hours, minutes, PEOPLE, plural, REVIEWS } from '@/lib/format';
+import { hours, minutes, money, PEOPLE, plural, REVIEWS } from '@/lib/format';
 import { linkCard, productData, trailData } from '@/lib/seo';
+import { snippet } from '@/lib/snippet';
 import { patternAt, toneAt } from '@/lib/tones';
 
 interface Props {
@@ -24,7 +25,13 @@ const find = async (params: Props['params']) => getProduct(decodeURIComponent((a
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const [product, shop] = await Promise.all([find(params), getStorefront()]);
   if (!product) return {};
-  const description = product.summary || product.description;
+  const description = snippet(
+    product.summary || product.description,
+    `السعر ${money(product.finalPrice, shop.general.currency)}`,
+    product.serves && `يكفي ${plural(product.serves, PEOPLE)}`,
+    product.ingredients.length > 0 && `المكونات: ${product.ingredients.join('، ')}`,
+    `اطلبه من ${shop.general.name} عبر الواتساب`,
+  );
   return {
     title: product.name,
     description,
