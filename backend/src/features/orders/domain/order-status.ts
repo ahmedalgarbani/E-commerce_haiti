@@ -35,12 +35,30 @@ const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   abandoned: ['confirmed', 'pending'],
 };
 
+/** A wrong tap is taken back one step at a time. The movement table keeps both directions. */
+export function previousStatus(from: OrderStatus, type: OrderType): OrderStatus | null {
+  switch (from) {
+    case 'confirmed':
+      return 'pending';
+    case 'preparing':
+      return 'confirmed';
+    case 'ready':
+      return 'preparing';
+    case 'out_for_delivery':
+      return 'ready';
+    case 'completed':
+      return type === 'delivery' ? 'out_for_delivery' : 'ready';
+    default:
+      return null;
+  }
+}
+
 export function nextStatuses(from: OrderStatus, type: OrderType): OrderStatus[] {
   return TRANSITIONS[from].filter((to) => to !== 'out_for_delivery' || type === 'delivery');
 }
 
 export function canMove(from: OrderStatus, to: OrderStatus, type: OrderType): boolean {
-  return nextStatuses(from, type).includes(to);
+  return nextStatuses(from, type).includes(to) || previousStatus(from, type) === to;
 }
 
 const COMMITTED: ReadonlySet<OrderStatus> = new Set([

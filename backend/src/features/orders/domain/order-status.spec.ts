@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canMove, isCommitted, nextStatuses } from './order-status.js';
+import { canMove, isCommitted, nextStatuses, previousStatus } from './order-status.js';
 
 describe('order status', () => {
   it('lets staff confirm, cancel or write off a new order, and nothing else', () => {
@@ -16,8 +16,16 @@ describe('order status', () => {
     expect(canMove('abandoned', 'confirmed', 'delivery')).toBe(true);
   });
 
-  it('treats a completed order as final', () => {
+  it('has nothing left to do after completion', () => {
     expect(nextStatuses('completed', 'delivery')).toEqual([]);
+  });
+
+  it('takes a wrong tap back one step, along the road the order came', () => {
+    expect(previousStatus('completed', 'delivery')).toBe('out_for_delivery');
+    expect(previousStatus('completed', 'pickup')).toBe('ready');
+    expect(canMove('ready', 'preparing', 'pickup')).toBe(true);
+    expect(canMove('ready', 'pending', 'pickup')).toBe(false);
+    expect(previousStatus('pending', 'pickup')).toBeNull();
   });
 
   it('holds stock only after confirmation', () => {

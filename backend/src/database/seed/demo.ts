@@ -84,9 +84,9 @@ function draftOrders(menu: Menu, zones: (typeof deliveryZones.$inferSelect)[], t
   });
   const recent = RIGHT_NOW.map((age) => new Date(now.getTime() - age * MINUTE));
   const settled = pastDays.filter((createdAt) => createdAt < recent.at(-1)!);
-  return [...settled, ...recent].map((createdAt) => draftOrder(createdAt, now));
+  return [...settled, ...recent].map(draftOrder);
 
-  function draftOrder(createdAt: Date, now: Date): Draft {
+  function draftOrder(createdAt: Date): Draft {
     const person = tell.pick(PEOPLE.map((entry, place) => [entry, 1 / (place + 4)] as const));
     const type = zones.length > 0 ? tell.pick(ORDER_TYPES) : 'pickup';
     const zone = type === 'delivery' ? tell.pick(zones.map((entry) => [entry, 1] as const)) : null;

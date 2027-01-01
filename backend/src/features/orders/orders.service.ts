@@ -9,7 +9,7 @@ import { CatalogService } from '../catalog/catalog.service.js';
 import { Ledger } from '../movements/ledger.js';
 import { OffersService } from '../offers/offers.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { canMove, isCommitted, nextStatuses, STATUS_LABELS, type OrderStatus } from './domain/order-status.js';
+import { canMove, isCommitted, nextStatuses, previousStatus, STATUS_LABELS, type OrderStatus } from './domain/order-status.js';
 import { whatsappLink } from './domain/whatsapp-message.js';
 import { withinDays } from '../../common/time.js';
 import type { OrderQuery, PaymentInput, PricingUpdate, StatusInput } from './orders.schema.js';
@@ -18,7 +18,14 @@ type Order = typeof orders.$inferSelect;
 type OrderItem = typeof orderItems.$inferSelect;
 
 /** An order as the list shows it: enough of its items to know what to cook. */
-type OrderRow = Order & { items: Pick<OrderItem, 'id' | 'name' | 'quantity' | 'kind'>[]; nextStatuses: OrderStatus[] };
+type OrderRow = Order & Steps & { items: Pick<OrderItem, 'id' | 'name' | 'quantity' | 'kind'>[] };
+
+interface Steps {
+  nextStatuses: OrderStatus[];
+  previousStatus: OrderStatus | null;
+}
+
+const stepsOf = ({ status, type }: Order): Steps => ({ nextStatuses: nextStatuses(status, type), previousStatus: previousStatus(status, type) });
 
 const OPEN_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
 
@@ -72,7 +79,7 @@ export class OrdersService {
       this.db.select({ total: count() }).from(orders).where(where),
     ]);
     return {
-      rows: rows.map((order) => ({ ...order, nextStatuses: nextStatuses(order.status, order.type) })),
+      rows: rows.map((order) => ({ ...order, ...stepsOf(order) })),
       total: found?.total ?? 0,
       page: query.page,
       pageSize: query.pageSize,
@@ -101,7 +108,7 @@ export class OrdersService {
     return {
       ...order,
       movements,
-      nextStatuses: nextStatuses(order.status, order.type),
+      ...stepsOf(order),
       customerWhatsappUrl: whatsappLink(order.customerPhone, greeting),
     };
   }
@@ -117,8 +124,8 @@ export class OrdersService {
         .update(orders)
         .set({
           status: to,
-          ...(to === 'confirmed' && { confirmedAt: new Date() }),
-          ...(to === 'completed' && { completedAt: new Date() }),
+          confirmedAt: isCommitted(to) ? (order.confirmedAt ?? new Date()) : null,
+          completedAt: to === 'completed' ? new Date() : null,
         })
         .where(eq(orders.id, id));
       await this.ledger.orderStatusChanged(id, order.status, to, actor, note, tx);
@@ -244,7 +251,10 @@ export class OrdersService {
     );
   }
 
-  /** Orders that were saved but never agreed on WhatsApp stop counting as waiting. */
+  /**
+   * Orders that were saved but never agreed on WhatsApp stop counting as waiting. The time runs from
+   * the last change, so an old order that staff bring back to life gets its full chance again.
+   */
   async abandonStale(): Promise<number> {
     const { abandonAfterHours } = await this.settings.get('ordering');
     const cutoff = new Date(Date.now() - abandonAfterHours * 60 * 60 * 1000);
@@ -252,7 +262,7 @@ export class OrdersService {
       const stale = await tx
         .update(orders)
         .set({ status: 'abandoned' })
-        .where(and(eq(orders.status, 'pending'), lt(orders.createdAt, cutoff)))
+        .where(and(eq(orders.status, 'pending'), lt(orders.updatedAt, cutoff)))
         .returning({ id: orders.id });
       for (const { id } of stale) {
         await this.ledger.orderStatusChanged(id, 'pending', 'abandoned', SYSTEM_ACTOR, `مرت ${abandonAfterHours} ساعة دون تأكيد`, tx);
