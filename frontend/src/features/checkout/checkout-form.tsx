@@ -72,7 +72,7 @@ export function CheckoutForm() {
   if (!isReady) return <div className="min-h-[70dvh]" />;
   if (lines.length === 0) {
     return (
-      <ClosedWindow title="سفرتك فارغة" text="أضف شيئًا من القائمة، ثم ارجع لتكمل الطلب.">
+      <ClosedWindow heading="h2" title="سفرتك فارغة" text="أضف شيئًا من القائمة، ثم ارجع لتكمل الطلب.">
         <ButtonLink href="/menu">افتح القائمة</ButtonLink>
         <ButtonLink href="/custom" look="outline">اطلب على كيفك</ButtonLink>
       </ClosedWindow>
@@ -80,7 +80,7 @@ export function CheckoutForm() {
   }
   if (refusal) {
     return (
-      <ClosedWindow title="ما نستقبل طلبات الآن" text={`${refusal} سفرتك محفوظة في هذا الجهاز إلى أن ترجع.`}>
+      <ClosedWindow heading="h2" title="ما نستقبل طلبات الآن" text={`${refusal} سفرتك محفوظة في هذا الجهاز إلى أن ترجع.`}>
         <ButtonLink href="/menu">تصفّح القائمة</ButtonLink>
       </ClosedWindow>
     );

@@ -62,10 +62,11 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
-        <div className="sticky top-0 -z-10 mx-auto w-[min(17rem,70%)] py-2">
+        <div className="sticky top-0 -z-10 mx-auto w-[min(17rem,70%)] pt-2">
           <TrayPlates lines={lines} />
         </div>
-        <div className="relative bg-raised pt-3">
+        {/* The list slides over the tray, and its edge fades so the tray keeps its shadow. */}
+        <div className="relative bg-linear-to-b from-transparent to-raised to-[2.5rem] pt-8">
           {people > 0 && (
             <p className="mb-2 flex items-center justify-center gap-2 font-medium text-support-text">
               <UsersThree size={20} weight="duotone" />

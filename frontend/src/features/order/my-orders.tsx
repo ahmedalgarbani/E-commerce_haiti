@@ -49,7 +49,7 @@ export function MyOrders() {
   if (!isReady) return <div className="min-h-[60dvh]" />;
   if (kept.length === 0) {
     return (
-      <ClosedWindow title="ما عندك طلبات بعد" text="كل طلب تسجّله من هذا الجهاز تجده هنا، تتابعه أو تعيده بضغطة.">
+      <ClosedWindow heading="h2" title="ما عندك طلبات بعد" text="كل طلب تسجّله من هذا الجهاز تجده هنا، تتابعه أو تعيده بضغطة.">
         <ButtonLink href="/menu">افتح القائمة</ButtonLink>
       </ClosedWindow>
     );
