@@ -161,6 +161,8 @@
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
     scroll-padding-top: 8.5rem;
+    /* Keeps its place on short pages and under open dialogs, so nothing ever jumps sideways. */
+    scrollbar-gutter: stable;
   }
   body {
     min-height: 100dvh;
@@ -434,7 +436,6 @@
   /* Dialogs: a sheet from below on a phone; a side panel or a centred card on a wide screen. */
   html:has(dialog[open]) {
     overflow: hidden;
-    scrollbar-gutter: stable;
     /* Only the empty scrollbar strip shows this; the backdrop cannot cover it. */
     background: color-mix(in srgb, var(--wall), rgb(18 9 12) 55%);
   }

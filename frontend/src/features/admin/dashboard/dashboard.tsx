@@ -1,9 +1,9 @@
 'use client';
 
-import { ArrowLeft, WarningOctagon } from '@phosphor-icons/react/ssr';
+import { ArrowLeft, PlusMinus, WarningOctagon } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ButtonLink } from '@/components/ui/button';
+import { ButtonLink, IconButton } from '@/components/ui/button';
 import { ORDER_TYPES } from '@/features/checkout/order-types';
 import { ago, number, ORDERS, plural, wallClock, WEEKDAYS } from '@/lib/format';
 import { weekdayOf } from '@/lib/zoned-time';
@@ -14,6 +14,7 @@ import { RankedBars } from '../charts/ranked-bars';
 import { inWeeks } from '../charts/scale';
 import { SplitBar, type Part } from '../charts/split-bar';
 import { useRead } from '../data';
+import { StockSheet } from '../movements/stock-sheet';
 import { StatusBadge } from '../orders/status';
 import { useCan, useFormats, useSession } from '../session';
 import type { Overview } from '../types';
@@ -256,22 +257,30 @@ function LatestOrders({ data: { latest } }: { data: Overview }) {
 }
 
 function LowStock({ data: { lowStock } }: { data: Overview }) {
-  const mayOpen = useCan('catalog.manage', 'stock.manage');
+  const mayOpen = useCan('catalog.manage');
+  const mayCount = useCan('stock.manage');
+  const [counted, setCounted] = useState<Overview['lowStock'][number] | null>(null);
   return (
     <section aria-label="أصناف قاربت النفاد" className="panel p-5 md:p-6 xl:col-span-4">
       <h2 className="text-xl">{lowStock.length > 0 ? 'قاربت تخلص' : 'الكميات كافية'}</h2>
       {lowStock.length === 0 && <p className="mt-1 text-ink-2">لا يوجد صنف وصل إلى حد التنبيه.</p>}
       <ul className="mt-3 grid">
         {lowStock.map(({ id, name, stockQty, lowStockAt }) => (
-          <li key={id} className="flex items-center justify-between gap-4 border-t border-line py-3 first:border-0">
-            <span className="min-w-0">
+          <li key={id} className="flex items-center gap-3 border-t border-line py-3 first:border-0">
+            <span className="min-w-0 flex-1">
               {mayOpen ? <Link href={`/admin/products/${id}`} className="block truncate font-medium hover:underline">{name}</Link> : <span className="block truncate font-medium">{name}</span>}
               <span className="text-sm text-ink-2">حد التنبيه {number(lowStockAt)}</span>
             </span>
             <span className={cx('shrink-0 text-lg font-semibold tabular-nums', stockQty <= 0 ? 'text-bad' : 'text-warn')}>{stockQty <= 0 ? 'خلص' : `باقي ${number(stockQty)}`}</span>
+            {mayCount && (
+              <IconButton aria-label={`سجّل كمية ${name}`} title="سجّل كمية" onClick={() => setCounted({ id, name, stockQty, lowStockAt })} className="-me-2.5 text-ink-2">
+                <PlusMinus size={20} />
+              </IconButton>
+            )}
           </li>
         ))}
       </ul>
+      <StockSheet isOpen={counted !== null} product={counted} onClose={() => setCounted(null)} />
     </section>
   );
 }

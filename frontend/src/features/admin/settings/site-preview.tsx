@@ -13,6 +13,8 @@ interface Props {
 }
 
 const STYLE_ID = 'tried-colours';
+/** A phone draws no scroll bar. */
+const NO_SCROLL_BAR = 'html{scrollbar-width:none}';
 
 /**
  * The storefront itself in a phone-sized window. It is our own page, so colours can be tried on it
@@ -21,7 +23,7 @@ const STYLE_ID = 'tried-colours';
 export function SitePreview({ palette, note, stamp }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [mode, setMode] = useState<ThemeMode>('light');
-  const css = palette ? themeCss(palette) : '';
+  const css = NO_SCROLL_BAR + (palette ? themeCss(palette) : '');
 
   const dress = useCallback(() => {
     const page = frame.current?.contentDocument;
