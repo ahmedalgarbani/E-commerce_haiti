@@ -2,13 +2,14 @@
 
 import { ArrowLeft, Plus, Truck, UsersThree, WarningCircle } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
-import { TotalRow } from '@/components/bill-row';
+import { BillRow, TotalRow } from '@/components/bill-row';
 import { Picture } from '@/components/picture';
 import { ButtonLink } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Stepper } from '@/components/ui/stepper';
+import { Price } from '@/features/menu/price';
 import { useMoney, useShop } from '@/features/shop/shop-context';
-import type { QuotedLine } from '@/lib/api/types';
+import type { Quote, QuotedLine } from '@/lib/api/types';
 import { PEOPLE, plural } from '@/lib/format';
 import { whyNoOrders } from '@/lib/opening';
 import { useStored } from '@/lib/use-stored';
@@ -54,7 +55,9 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
   const shop = useShop();
   const { currency } = shop.general;
   const refusal = whyNoOrders(shop);
-  const { quote, problem } = useQuote(lines, { isActive: isOpen });
+  const couponCode = useTray((state) => state.coupon);
+  const { quote, problem } = useQuote(lines, { isActive: isOpen, couponCode });
+  const money = useMoney();
   const people = peopleFed(lines);
   const total = quote?.total ?? estimate(lines);
   const hasProblem = quote?.lines.some((line) => line.problem) ?? false;
@@ -85,7 +88,8 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
       <footer className="border-t border-line bg-raised p-5 pt-4">
         <FreeDelivery subtotal={quote ? quote.subtotal - quote.itemDiscount : estimate(lines)} />
         {problem && <p className="mb-3 font-medium text-bad">{problem}</p>}
-        <dl className="mb-3">
+        <dl className="mb-3 grid gap-1">
+          {quote && quote.orderDiscount > 0 && <BillRow label={wholeOrderOffers(quote)} className="text-good">−{money(quote.orderDiscount)}</BillRow>}
           <TotalRow total={total} hasUnpriced={lines.some((line) => line.kind === 'custom')} currency={currency} />
         </dl>
         {refusal ? (
@@ -107,15 +111,17 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
   );
 }
 
+/** The offers on the order as a whole. Those on a single dish already show in its own price. */
+const wholeOrderOffers = ({ appliedOffers, lines }: Quote) =>
+  appliedOffers.filter(({ title }) => !lines.some(({ offerTitle }) => offerTitle === title)).map(({ title }) => title).join(' + ') || 'الخصم';
+
 function TrayRow({ line, quoted }: { line: TrayLine; quoted?: QuotedLine }) {
-  const money = useMoney();
+  const { currency } = useShop().general;
   const setQuantity = useTray((state) => state.setQuantity);
   const close = useTray((state) => state.close);
   const isCustom = line.kind === 'custom';
   const details = isCustom ? line.ingredients.join('، ') || line.details : [...line.choiceNames, line.note].filter(Boolean).join('، ');
-  const price = isCustom
-    ? 'السعر يُتفق عليه في الواتساب'
-    : money(quoted?.unitPrice ? quoted.unitPrice * line.quantity - quoted.discount : line.unitPrice * line.quantity);
+  const full = isCustom ? 0 : (quoted?.unitPrice ?? line.unitPrice) * line.quantity;
 
   return (
     <li className="flex items-start gap-3 py-4">
@@ -124,7 +130,9 @@ function TrayRow({ line, quoted }: { line: TrayLine; quoted?: QuotedLine }) {
           {isCustom ? line.title : <Link href={`/menu/${line.slug}`} onClick={close} className="link">{line.name}</Link>}
         </p>
         {details && <p className="line-clamp-2 text-sm text-ink-2">{details}</p>}
-        <p className="mt-1 font-medium text-tone-text">{price}</p>
+        <p className="mt-1 font-medium text-tone-text">
+          {isCustom ? 'السعر يُتفق عليه في الواتساب' : <Price final={full - (quoted?.discount ?? 0)} full={full} currency={currency} />}
+        </p>
         {quoted?.problem && (
           <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-bad">
             <WarningCircle size={17} weight="fill" className="shrink-0" />
