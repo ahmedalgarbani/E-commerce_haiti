@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { ArchWindow } from '@/components/arch-window';
+import { EmptyPlate } from '@/components/empty-plate';
 import { Qamariya } from '@/components/qamariya/qamariya';
 import type { MenuCategory, Storefront } from '@/lib/api/types';
 import { patternAt, toneAt } from '@/lib/tones';
@@ -40,12 +42,17 @@ export function Hero({ shop, categories }: { shop: Storefront; categories: MenuC
           </div>
           <OpenNow shop={shop} />
         </div>
-        <ul className="relative mt-9 grid grid-cols-2 gap-x-7 gap-y-9 md:mt-12 md:grid-cols-4 md:gap-x-9 lg:gap-x-14">
+        <ul
+          style={{ '--doors': doors.length } as CSSProperties}
+          className="relative mt-9 grid grid-cols-2 justify-center gap-x-7 gap-y-9 md:mt-12 md:grid-cols-[repeat(var(--doors),minmax(0,21rem))] md:gap-x-9 lg:gap-x-14"
+        >
           {doors.map(({ href, name, description, picture }, i) => (
-            <li key={href} className="relative">
+            <li key={href} className="relative max-md:last:odd:col-span-2 max-md:last:odd:mx-auto max-md:last:odd:w-[calc(50%-0.875rem)]">
               <Link href={href} className="group block rounded-t-full">
                 <div className="relative">
-                  <ArchWindow tone={toneAt(i)} pattern={patternAt(i)} turn={i} index={i} isUrgent picture={picture} sizes="(min-width: 48rem) 22rem, 52vw" className="aspect-[10/15.5] md:aspect-[10/17]" />
+                  <ArchWindow tone={toneAt(i)} pattern={patternAt(i)} turn={i} index={i} isUrgent picture={picture} sizes="(min-width: 48rem) 22rem, 52vw" className="aspect-[10/15.5] md:aspect-[10/17]">
+                    {picture ? null : <div className="window-dish"><EmptyPlate className="mb-[16%] w-[74%]" /></div>}
+                  </ArchWindow>
                   <div className="cast inset-x-[6%] top-full -skew-x-[24deg]" aria-hidden="true">
                     <Qamariya pattern={patternAt(i)} turn={i} />
                   </div>

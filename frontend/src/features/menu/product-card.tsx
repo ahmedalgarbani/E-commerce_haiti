@@ -1,6 +1,7 @@
 import { Pepper, Star } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
 import { ViewTransition } from 'react';
+import { EmptyPlate } from '@/components/empty-plate';
 import { Picture } from '@/components/picture';
 import { cx } from '@/lib/cx';
 import type { Course, Currency, MenuItem } from '@/lib/api/types';
@@ -26,7 +27,7 @@ export function ProductCard({ item, course, tone, currency, isUrgent }: Props) {
     <article className="group relative flex min-w-0 flex-col" data-tone={tone} data-dish={item.id}>
       <div className="relative">
         <div className={cx('card-window relative aspect-[1/1.06] overflow-hidden rounded-t-full', !item.isOrderable && 'shutters-closed')}>
-          {picture && (
+          {picture ? (
             <ViewTransition name={`dish-${item.id}`} share="dish" default="none">
               <Picture
                 src={picture}
@@ -39,6 +40,8 @@ export function ProductCard({ item, course, tone, currency, isUrgent }: Props) {
                 )}
               />
             </ViewTransition>
+          ) : (
+            <EmptyPlate className="absolute inset-x-[14%] bottom-[9%] w-[72%]" />
           )}
           {!item.isOrderable && (
             <>

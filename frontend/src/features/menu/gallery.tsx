@@ -2,6 +2,7 @@
 
 import { useState, ViewTransition } from 'react';
 import { ArchWindow } from '@/components/arch-window';
+import { EmptyPlate } from '@/components/empty-plate';
 import { Picture } from '@/components/picture';
 import type { WindowPattern } from '@/components/qamariya/pattern';
 import { cx } from '@/lib/cx';
@@ -23,13 +24,15 @@ export function Gallery({ id, name, images, tone, pattern }: Props) {
   return (
     <div data-dish="page">
       <ArchWindow tone={tone} pattern={pattern} picture={null} sizes="" className="aspect-[10/13.6]">
-        {picture && (
-          <div key={picture} className="window-dish">
+        <div key={picture} className="window-dish">
+          {picture ? (
             <ViewTransition name={`dish-${id}`} share="dish" default="none">
               <Picture src={picture} alt={name} sizes="(min-width: 64rem) 34rem, 90vw" isUrgent className={isCutout(picture) ? undefined : 'size-full object-cover'} />
             </ViewTransition>
-          </div>
-        )}
+          ) : (
+            <EmptyPlate className="mb-[15%] w-[62%]" />
+          )}
+        </div>
       </ArchWindow>
       {images.length > 1 && (
         <div className="mt-5 flex justify-center gap-3">

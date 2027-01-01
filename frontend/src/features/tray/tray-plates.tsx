@@ -1,6 +1,6 @@
 'use client';
 
-import { ForkKnife } from '@phosphor-icons/react/ssr';
+import { EmptyPlate } from '@/components/empty-plate';
 import { Picture } from '@/components/picture';
 import { cx } from '@/lib/cx';
 import { isCutout } from '@/lib/image';
@@ -38,9 +38,7 @@ export function TrayPlates({ lines, className }: Props) {
                 className={cx('size-full', isCutout(picture) ? 'scale-112 object-contain' : 'rounded-full object-cover shadow-float ring-4 ring-gypsum')}
               />
             ) : (
-              <span className="grid size-full place-items-center rounded-full bg-gypsum text-primary-text shadow-float">
-                <ForkKnife size="48%" weight="duotone" />
-              </span>
+              <EmptyPlate className="size-full" />
             )}
             {line.quantity > 1 && (
               <span className="absolute end-0 bottom-0 grid size-7 place-items-center rounded-full bg-ink font-display text-sm font-semibold text-wall">
