@@ -14,6 +14,10 @@ const CARD = { width: 1200, height: 630 };
 const CARD_MARGIN = 40;
 const PLASTER = '#f4f4f1';
 
+/** Guests may upload too, so only the formats of photos are ever opened. SVG, PDF and the like can carry more than a picture. */
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({ operation: ['Jpeg', 'Png', 'Webp', 'Nsgif', 'Heif'].map((format) => `VipsForeignLoad${format}`) });
+
 const open = (file: Buffer) => sharp(file, { limitInputPixels: MAX_PIXELS }).rotate();
 
 /** A photo fills its card; a dish cut out of its background stands whole in the middle of it. */

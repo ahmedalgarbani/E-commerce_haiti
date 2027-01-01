@@ -5,8 +5,10 @@ const MINUTE = 60_000;
  * so a burst of real customers must fit while a script that runs all day does not.
  */
 export const LIMITS = {
-  /** Saves something the restaurant has to read: an order, a booking, a picture, a new account. */
+  /** Saves something the restaurant has to read: an order, a booking, a review, a new account. */
   submit: { default: { limit: 30, ttl: 10 * MINUTE } },
+  /** Each one stays on the disk. */
+  picture: { default: { limit: 30, ttl: 60 * MINUTE } },
   /** Guessing passwords must stay slow. */
   password: { default: { limit: 20, ttl: 10 * MINUTE } },
   /** Asked again at every change of a basket. */

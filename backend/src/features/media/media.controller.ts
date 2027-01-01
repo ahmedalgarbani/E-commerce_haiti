@@ -21,7 +21,7 @@ export class MediaController {
   /** A guest may attach one picture to a dish they describe. */
   @Post('custom-dish/picture')
   @UseGuards(ThrottlerGuard)
-  @Throttle(LIMITS.submit)
+  @Throttle(LIMITS.picture)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 6 * MEGABYTE, files: 1 } }))
   uploadReference(@UploadedFile() file: Express.Multer.File | undefined) {
     return this.save(file);
