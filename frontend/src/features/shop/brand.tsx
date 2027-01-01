@@ -10,7 +10,7 @@ export function Brand({ general, className }: { general: Settings['general']; cl
       {general.logo ? (
         <Picture src={general.logo} alt="" sizes="6rem" className="h-11 w-auto max-w-28 object-contain" isUrgent />
       ) : (
-        <span className="brand-mark block w-12">
+        <span className="block w-12">
           <Qamariya pattern="mark" />
         </span>
       )}

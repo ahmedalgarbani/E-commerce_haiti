@@ -17,7 +17,7 @@ export function restaurantData({ general, contact, hours, ordering, seo }: Store
     name: general.name,
     description: seo.description || general.tagline,
     url: SITE_URL,
-    image: seo.image ? absolute(seo.image) : absolute('/share.png'),
+    image: seo.image ? absolute(seo.image) : absolute('/share.jpg'),
     telephone: contact.phone || (contact.whatsapp ? `+${contact.whatsapp}` : undefined),
     email: contact.email || undefined,
     servesCuisine: ['يمني', 'حلويات'],

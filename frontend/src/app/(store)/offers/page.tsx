@@ -49,7 +49,7 @@ export default async function OffersPage() {
                 tone={toneAt([1, 0, 2, 3][i % 4]!)}
                 currency={general.currency}
                 isLarge={isWide}
-                className={cx(span, 'md:min-h-88')}
+                className={cx(span, 'md:min-h-88', isWide && 'max-md:min-h-96')}
               />
             );
           })}

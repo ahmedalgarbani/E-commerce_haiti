@@ -21,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: seo.isIndexable ? undefined : { index: false, follow: false },
     verification: seo.googleVerification ? { google: seo.googleVerification } : undefined,
     formatDetection: { telephone: false },
-    openGraph: { type: 'website', locale: 'ar_YE', siteName: general.name, title, description: seo.description, images: [seo.image ?? '/share.png'] },
+    icons: { icon: general.logo ?? '/brand/icon.svg', apple: '/brand/icon-180.png' },
+    openGraph: { type: 'website', locale: 'ar_YE', siteName: general.name, title, description: seo.description, images: [seo.image ?? '/share.jpg'] },
     twitter: { card: 'summary_large_image' },
   };
 }

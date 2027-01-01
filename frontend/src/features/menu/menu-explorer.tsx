@@ -71,7 +71,7 @@ export function MenuExplorer({ categories }: { categories: MenuCategory[] }) {
         </fieldset>
       </header>
 
-      <div className="mt-4 lg:mt-12 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-14">
+      <div className={cx('mt-4 lg:mt-12', floors.length > 0 && 'lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-14')}>
         {floors.length > 0 && (
           <>
             <FloorChips floors={floors} current={current} />
@@ -103,7 +103,7 @@ export function MenuExplorer({ categories }: { categories: MenuCategory[] }) {
 /** What we do not have becomes a request instead of a dead end. */
 function NothingFound({ query, canRequest, onReset }: { query: string; canRequest: boolean; onReset: () => void }) {
   return (
-    <div className="grid justify-items-center gap-4 rounded-[2rem] bg-sunken px-6 py-16 text-center lg:col-span-2">
+    <div className="grid justify-items-center gap-4 rounded-[2rem] bg-sunken px-6 py-16 text-center">
       <CookingPot size={72} weight="duotone" className="text-tone-text" />
       <p className="font-display text-3xl font-bold">{query ? `ما عندنا «${query}» في القائمة` : 'ما فيه صنف يجمع هذي الشروط'}</p>
       {canRequest && <p className="max-w-md text-lg text-ink-2">لكن المطبخ موجود. صف لنا ما تريد ونطبخه لك.</p>}
