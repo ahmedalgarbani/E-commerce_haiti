@@ -32,7 +32,7 @@ export function ProductMovements() {
       isActive: true,
       cell: ({ productId, productName }) =>
         productId && !values.productId ? (
-          <button type="button" title="تتبّع هذا الصنف وحده" onClick={() => change({ productId, q: '' })} className="text-start text-base font-semibold underline-offset-4 hover:underline">{productName}</button>
+          <button type="button" title="تتبّع هذا الصنف وحده" onClick={() => change({ productId, q: '' })} className="text-start text-base font-semibold underline-offset-4 hover:underline max-md:-my-2 max-md:py-2">{productName}</button>
         ) : (
           <span className="text-base font-semibold">{productName}</span>
         ),

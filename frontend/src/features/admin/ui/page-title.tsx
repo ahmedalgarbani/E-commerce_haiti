@@ -29,7 +29,7 @@ export function PageTitle({ title, note, back, children }: Props) {
         <h1 className="text-3xl md:text-4xl">{title}</h1>
         {note && <div className="mt-1.5 max-w-2xl text-ink-2">{note}</div>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2.5">{children}</div>}
+      {children && <div className="flex max-w-full flex-wrap items-center gap-2.5">{children}</div>}
     </header>
   );
 }

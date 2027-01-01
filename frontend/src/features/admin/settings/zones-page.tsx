@@ -58,7 +58,7 @@ export function ZonesPage() {
                 rows={list}
                 keyOf={({ id }) => id}
                 columns={[
-                  { head: 'المنطقة', onPhone: 'main', cell: (zone) => <button type="button" onClick={() => setOpen({ kind: 'edit', zone })} className="text-start text-base font-semibold hover:underline">{zone.name}</button> },
+                  { head: 'المنطقة', onPhone: 'main', cell: (zone) => <button type="button" onClick={() => setOpen({ kind: 'edit', zone })} className="text-start text-base font-semibold hover:underline max-md:-my-2 max-md:py-2">{zone.name}</button> },
                   { head: 'الرسوم', isNumber: true, onPhone: 'side', cell: ({ fee }) => (fee > 0 ? money(fee) : 'مجاني') },
                   { head: 'أقل طلب', isNumber: true, onPhone: 'hidden', cell: ({ minOrder }) => (minOrder > 0 ? money(minOrder) : <span className="text-ink-3">بلا حد</span>) },
                   { head: 'المدة', onPhone: 'line', cell: ({ etaMinutes, minOrder }) => <span>نحو {minutes(etaMinutes)}{minOrder > 0 && <span className="md:hidden">، وأقل طلب {money(minOrder)}</span>}</span> },

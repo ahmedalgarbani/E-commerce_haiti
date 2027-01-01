@@ -39,9 +39,9 @@ export function WordsField({ label, hint, error, value, onChange, max, placehold
       {(props) => (
         <div className={cx(props.className, 'flex min-h-12 flex-wrap items-center gap-1.5 px-2! py-1.5 focus-within:border-secondary-text focus-within:ring-3 focus-within:ring-secondary-soft')}>
           {value.map((word) => (
-            <span key={word} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-sunken ps-2.5 pe-1 text-[0.9375rem] font-medium">
+            <span key={word} className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-sunken ps-2.5 text-[0.9375rem] font-medium">
               {word}
-              <button type="button" aria-label={`احذف ${word}`} onClick={() => onChange(value.filter((other) => other !== word))} className="grid size-6 place-items-center rounded-md text-ink-2 hover:bg-raised hover:text-ink">
+              <button type="button" aria-label={`احذف ${word}`} onClick={() => onChange(value.filter((other) => other !== word))} className="grid size-8 place-items-center rounded-lg text-ink-2 hover:text-ink">
                 <X size={12} weight="bold" />
               </button>
             </span>

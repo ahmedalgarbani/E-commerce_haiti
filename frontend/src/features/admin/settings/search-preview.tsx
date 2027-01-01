@@ -18,7 +18,7 @@ export function SearchPreview({ title, description, image, isIndexable }: Props)
   const { general } = useSession();
   const host = typeof location === 'undefined' ? '' : location.host;
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <figure>
         <figcaption className="mb-2 font-display text-xl font-semibold">في Google</figcaption>
         <div className="panel p-4">
