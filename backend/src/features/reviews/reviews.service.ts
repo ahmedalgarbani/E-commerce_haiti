@@ -112,25 +112,24 @@ export class ReviewsService {
   }
 
   async moderate(id: string, input: ModerationInput, actor: Actor) {
-    const review = await this.db.transaction(async (tx) => {
+    const { review, productName } = await this.db.transaction(async (tx) => {
       const [saved] = await tx.update(reviews).set(input).where(eq(reviews.id, id)).returning();
       if (!saved) throw new NotFoundException('التقييم غير موجود');
-      await this.refreshRating(saved.productId, tx);
-      return saved;
+      return { review: saved, productName: await this.refreshRating(saved.productId, tx) };
     });
-    const action = input.status === 'published' ? 'نشر تقييمًا' : input.status === 'hidden' ? 'أخفى تقييمًا' : 'ردّ على تقييم';
-    await this.ledger.staffDid('التقييمات', action, actor);
+    const action = input.status === 'published' ? 'نشر تقييم' : input.status === 'hidden' ? 'أخفى تقييم' : 'ردّ على تقييم';
+    await this.ledger.staffDid('التقييمات', `${action} «${productName}»`, actor);
     this.cache.refresh('reviews', 'menu');
     return review;
   }
 
   async remove(id: string, actor: Actor): Promise<void> {
-    await this.db.transaction(async (tx) => {
+    const productName = await this.db.transaction(async (tx) => {
       const [removed] = await tx.delete(reviews).where(eq(reviews.id, id)).returning();
       if (!removed) throw new NotFoundException('التقييم غير موجود');
-      await this.refreshRating(removed.productId, tx);
+      return this.refreshRating(removed.productId, tx);
     });
-    await this.ledger.staffDid('التقييمات', 'حذف تقييمًا', actor);
+    await this.ledger.staffDid('التقييمات', `حذف تقييم «${productName}»`, actor);
     this.cache.refresh('reviews', 'menu');
   }
 
@@ -144,15 +143,18 @@ export class ReviewsService {
     return rows.length > 0;
   }
 
-  private async refreshRating(productId: string, tx: Transaction): Promise<void> {
+  /** Works out the dish's stars again, and gives back its name. */
+  private async refreshRating(productId: string, tx: Transaction): Promise<string> {
     const [stats] = await tx
       .select({ average: avg(reviews.rating), total: count() })
       .from(reviews)
       .where(and(eq(reviews.productId, productId), eq(reviews.status, 'published')));
-    await tx
+    const [product] = await tx
       .update(products)
       .set({ ratingAvg: Number(stats?.average ?? 0), ratingCount: stats?.total ?? 0 })
-      .where(eq(products.id, productId));
+      .where(eq(products.id, productId))
+      .returning({ name: products.name });
+    return product!.name;
   }
 }
 

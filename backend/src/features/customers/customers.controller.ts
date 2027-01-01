@@ -11,11 +11,13 @@ import { hashPassword } from '../auth/passwords.js';
 import { SessionsService } from '../auth/sessions.service.js';
 import { Ledger } from '../movements/ledger.js';
 
-const customerQuery = z.object({ ...pageQuery, q: searchTerm });
+const accountQuery = z.object({ ...pageQuery, q: searchTerm });
+const customerQuery = accountQuery.extend({ sort: z.enum(['recent', 'orders', 'spent']).default('recent') });
 const accountPatch = z
   .object({ isActive: z.boolean().optional(), password: password.optional() })
   .refine((patch) => patch.isActive !== undefined || patch.password !== undefined, 'لا يوجد تغيير');
 
+type AccountQuery = z.infer<typeof accountQuery>;
 type CustomerQuery = z.infer<typeof customerQuery>;
 
 /** Customers are mostly guests, so this list is built from the phone numbers on their orders. */
@@ -34,6 +36,10 @@ export class CustomersController {
     const where = query.q
       ? or(ilike(orders.customerName, `%${query.q}%`), digits.length >= 3 ? ilike(orders.customerPhone, `%${digits}%`) : undefined)
       : undefined;
+    const completed = sql<number>`count(*) filter (where ${orders.status} = 'completed')::int`;
+    const spent = sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.status} = 'completed'), 0)::float8`;
+    const lastOrderAt = sql<string>`max(${orders.createdAt})`;
+    const first = { recent: lastOrderAt, orders: completed, spent }[query.sort];
     const [rows, [found]] = await Promise.all([
       this.db
         .select({
@@ -41,15 +47,15 @@ export class CustomersController {
           name: sql<string>`(array_agg(${orders.customerName} order by ${orders.createdAt} desc))[1]`,
           zoneName: sql<string | null>`(array_agg(${orders.zoneName} order by ${orders.createdAt} desc) filter (where ${orders.zoneName} is not null))[1]`,
           orderCount: sql<number>`count(*)::int`,
-          completedCount: sql<number>`count(*) filter (where ${orders.status} = 'completed')::int`,
+          completedCount: completed,
           abandonedCount: sql<number>`count(*) filter (where ${orders.status} = 'abandoned')::int`,
-          spent: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.status} = 'completed'), 0)::float8`,
-          lastOrderAt: sql<string>`max(${orders.createdAt})`,
+          spent,
+          lastOrderAt,
         })
         .from(orders)
         .where(where)
         .groupBy(orders.customerPhone)
-        .orderBy(desc(sql`max(${orders.createdAt})`))
+        .orderBy(desc(first), desc(lastOrderAt))
         .limit(query.pageSize)
         .offset((query.page - 1) * query.pageSize),
       this.db.select({ total: sql<number>`count(distinct ${orders.customerPhone})::int` }).from(orders).where(where),
@@ -58,7 +64,7 @@ export class CustomersController {
   }
 
   @Get('accounts')
-  async accounts(@Query(new ZodPipe(customerQuery)) query: CustomerQuery) {
+  async accounts(@Query(new ZodPipe(accountQuery)) query: AccountQuery) {
     const where = and(
       eq(users.kind, 'customer'),
       query.q ? or(ilike(users.name, `%${query.q}%`), ilike(users.email, `%${query.q}%`), ilike(users.phone, `%${query.q}%`)) : undefined,

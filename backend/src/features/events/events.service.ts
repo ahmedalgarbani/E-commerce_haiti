@@ -53,6 +53,14 @@ const BOOKING_LABELS: Record<BookingStatus, string> = {
   cancelled: 'ملغي',
 };
 
+/** What the WhatsApp button offers to send the guest at each step. */
+const GUEST_MESSAGES: Record<BookingStatus, string> = {
+  pending: 'وصلنا حجزك ونريد تأكيده معك',
+  confirmed: 'حجزك مؤكد، وننتظركم',
+  attended: 'سعدنا بحضوركم، ونتمنى أن تكون الليلة أعجبتكم',
+  cancelled: 'تم إلغاء حجزك',
+};
+
 /** An unconfirmed booking holds its seats this long, then they go back on offer. */
 const PENDING_HOLD_HOURS = 24;
 
@@ -176,7 +184,22 @@ export class EventsService {
   }
 
   async bookings(id: string) {
-    return this.db.select().from(eventBookings).where(eq(eventBookings.eventId, id)).orderBy(desc(eventBookings.createdAt));
+    const { general } = await this.settings.all();
+    const rows = await this.db
+      .select({ booking: eventBookings, event: { title: events.title, startsAt: events.startsAt } })
+      .from(eventBookings)
+      .innerJoin(events, eq(events.id, eventBookings.eventId))
+      .where(eq(eventBookings.eventId, id))
+      .orderBy(desc(eventBookings.createdAt));
+    return rows.map(({ booking, event }) => {
+      const message = [
+        `مرحبًا ${booking.customerName}، معك مطعم ${general.name}.`,
+        `${GUEST_MESSAGES[booking.status]}.`,
+        `الفعالية: ${event.title}، ${formatInstant(event.startsAt, general.timeZone)}`,
+        `رقم الحجز: ${booking.number}`,
+      ].join('\n');
+      return { ...booking, guestWhatsappUrl: whatsappLink(booking.customerPhone, message) };
+    });
   }
 
   async setBookingStatus(bookingId: string, status: BookingStatus, actor: Actor) {

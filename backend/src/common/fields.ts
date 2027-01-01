@@ -41,7 +41,7 @@ export const uuid = z.uuid({ error: 'المعرّف غير صحيح' });
 export const arrangement = z.object({ ids: z.array(uuid).min(1).max(500) });
 export type Arrangement = z.infer<typeof arrangement>;
 
-export const instant = z.iso.datetime({ offset: true, error: 'التاريخ غير صحيح' }).transform((value) => new Date(value));
+export const instant = z.iso.datetime({ offset: true, error: ({ input }) => (input == null ? 'اختر التاريخ والوقت' : 'التاريخ غير صحيح') }).transform((value) => new Date(value));
 
 /** Only pictures stored by this system, so a saved record can never point a visitor elsewhere. */
 export const imagePath = z.string().regex(/^\/(uploads|samples)\/[\w./-]+$/, 'رابط الصورة غير صحيح');
