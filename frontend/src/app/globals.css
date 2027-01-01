@@ -175,6 +175,8 @@
     font-family: var(--font-display);
     font-weight: 700;
     line-height: 1.25;
+    /* The letterforms are wide and the space between words is not; without this, words run together. */
+    word-spacing: 0.14em;
     text-wrap: balance;
   }
   p {
@@ -783,6 +785,15 @@
 .theme-switching::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/*
+ * React shrinks this layer to nothing so that clicks reach the page below. On a right-to-left page
+ * an empty layer sits against the right edge and takes every moving piece out of sight with it.
+ */
+::view-transition {
+  right: auto;
+  width: 100%;
 }
 
 /* A dish travels from its card to its own page. */
