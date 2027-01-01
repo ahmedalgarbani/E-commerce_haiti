@@ -8,9 +8,10 @@ import { Qamariya } from '@/components/qamariya/qamariya';
 import { Sheet } from '@/components/ui/sheet';
 import { ThemeToggle } from '@/features/shop/theme-toggle';
 import { cx } from '@/lib/cx';
-import { floorsFor, isOpenAt } from '../nav';
+import { floorsFor, isOpenAt, mayOpen } from '../nav';
 import { useCan, useSession } from '../session';
 import { ConfirmHost } from '../ui/confirm';
+import { Nothing } from '../ui/loaded';
 import { PopupMenu } from '../ui/popup-menu';
 import { ReasonHost } from '../ui/reason-sheet';
 import { AccountActions } from './account-actions';
@@ -25,6 +26,7 @@ const PHONE_FIRST = ['/admin/orders', '/admin', '/admin/products', '/admin/reque
 export function Shell({ children }: { children: ReactNode }) {
   const [isPasswordOpen, setIsPasswordOpen] = useState(false);
   const seesOrders = useCan('orders.view');
+  const isAllowed = mayOpen(usePathname(), useSession().me.permissions);
   const openPassword = () => setIsPasswordOpen(true);
 
   return (
@@ -35,7 +37,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <Tower onPassword={openPassword} />
       <div className="min-w-0">
         <PhoneTop />
-        <main id="content" className="mx-auto w-full max-w-[92rem] px-4 pt-5 pb-28 md:px-8 md:pt-8 lg:pb-12">{children}</main>
+        <main id="content" className="mx-auto w-full max-w-[92rem] px-4 pt-5 pb-28 md:px-8 md:pt-8 lg:pb-12">
+          {isAllowed ? children : <div className="panel"><Nothing title="هذه الشاشة ليست ضمن صلاحياتك"><p>إن كنت تحتاجها في عملك فاطلب من المالك أن يضيفها إلى دورك.</p></Nothing></div>}
+        </main>
       </div>
       <PhoneBar onPassword={openPassword} />
       <PasswordSheet isOpen={isPasswordOpen} onClose={() => setIsPasswordOpen(false)} />

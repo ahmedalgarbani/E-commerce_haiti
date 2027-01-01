@@ -46,3 +46,7 @@ export function floorsFor(permissions: readonly string[]): NavLink[][] {
 
 /** The dashboard owns only its own address; every other page also owns what lies below it. */
 export const isOpenAt = (href: string, pathname: string) => (href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+
+/** False on a page behind a door this person has no key to, for example one opened from a colleague's link. */
+export const mayOpen = (pathname: string, permissions: readonly string[]) =>
+  FLOORS.flat().every((link) => !isOpenAt(link.href, pathname) || link.needs.some((need) => permissions.includes(need)));
