@@ -1,29 +1,34 @@
 import { z } from 'zod';
 import { toLatinDigits } from './arabic.js';
 
-/** Reusable input fields with Arabic messages. */
+const tooLong = (label: string, max: number) => `${label} أطول من المسموح (${max} حرف)`;
+
+/**
+ * Reusable input fields with Arabic messages.
+ * The wording never agrees with the label in gender, so any label fits: «اكتب الاسم»، «اكتب الملاحظة».
+ */
 export const text = (label: string, max: number, min = 1) =>
   z
-    .string({ error: `${label} مطلوب` })
+    .string({ error: `اكتب ${label}` })
     .trim()
-    .min(min, min <= 1 ? `${label} مطلوب` : `${label} قصير جدًا`)
-    .max(max, `${label} يجب ألا يتجاوز ${max} حرفًا`);
+    .min(1, `اكتب ${label}`)
+    .min(min, `${label} أقصر من اللازم`)
+    .max(max, tooLong(label, max));
 
-export const optionalText = (label: string, max: number) =>
-  z.string().trim().max(max, `${label} يجب ألا يتجاوز ${max} حرفًا`).default('');
+export const optionalText = (label: string, max: number) => z.string().trim().max(max, tooLong(label, max)).default('');
 
 export const price = (label: string) =>
   z
-    .number({ error: `${label} يجب أن يكون رقمًا` })
-    .min(0, `${label} لا يكون سالبًا`)
-    .max(999_999_999, `${label} كبير جدًا`);
+    .number({ error: `${label}: اكتب رقمًا` })
+    .min(0, `${label}: لا يُقبل رقم سالب`)
+    .max(999_999_999, `${label}: الرقم كبير جدًا`);
 
 export const whole = (label: string, min: number, max: number) =>
   z
-    .number({ error: `${label} يجب أن يكون رقمًا` })
-    .int(`${label} يجب أن يكون عددًا صحيحًا`)
-    .min(min, `${label} يجب ألا يقل عن ${min}`)
-    .max(max, `${label} يجب ألا يزيد عن ${max}`);
+    .number({ error: `${label}: اكتب رقمًا` })
+    .int(`${label}: اكتب عددًا بلا كسور`)
+    .min(min, `${label}: أقل قيمة مقبولة ${min}`)
+    .max(max, `${label}: أكبر قيمة مقبولة ${max}`);
 
 export const uuid = z.uuid({ error: 'المعرّف غير صحيح' });
 

@@ -63,8 +63,9 @@ export class CheckoutController {
     return this.checkout.place(body, user);
   }
 
+  /** Every tracking page is first read by the web server, so all customers share one address here. */
   @Get('orders/:token')
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @Throttle({ default: { limit: 1200, ttl: 60_000 } })
   track(@Param('token') token: string) {
     return this.checkout.track(token);
   }
