@@ -46,7 +46,7 @@ describe('priceOrder', () => {
       ],
     });
     expect(quote.itemDiscount).toBe(600);
-    expect(quote.appliedOffers).toEqual([{ id: 'large', title: 'large', amount: 600 }]);
+    expect(quote.appliedOffers).toEqual([{ id: 'large', title: 'large', amount: 600, isOnDelivery: false }]);
   });
 
   it('takes a fixed amount off every unit, never below zero', () => {

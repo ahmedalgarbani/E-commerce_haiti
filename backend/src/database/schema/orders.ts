@@ -39,6 +39,8 @@ export interface AppliedOffer {
   id: string;
   title: string;
   amount: number;
+  /** Came off the delivery fee and not off the food. */
+  isOnDelivery: boolean;
 }
 
 export const orders = pgTable(

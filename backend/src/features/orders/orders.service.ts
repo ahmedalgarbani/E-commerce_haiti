@@ -18,7 +18,7 @@ type Order = typeof orders.$inferSelect;
 type OrderItem = typeof orderItems.$inferSelect;
 
 /** An order as the list shows it: enough of its items to know what to cook. */
-type OrderRow = Order & Steps & { items: Pick<OrderItem, 'id' | 'name' | 'quantity' | 'kind'>[] };
+type OrderRow = Order & Steps & { items: Pick<OrderItem, 'id' | 'name' | 'quantity' | 'kind' | 'note'>[]; customerWhatsappUrl: string };
 
 interface Steps {
   nextStatuses: OrderStatus[];
@@ -60,7 +60,7 @@ export class OrdersService {
   ) {}
 
   async list(query: OrderQuery): Promise<Page<OrderRow>> {
-    const { timeZone } = await this.settings.get('general');
+    const { timeZone, name } = await this.settings.get('general');
     const where = and(
       query.status === 'open' ? inArray(orders.status, OPEN_STATUSES) : query.status ? eq(orders.status, query.status) : undefined,
       query.type ? eq(orders.type, query.type) : undefined,
@@ -71,7 +71,7 @@ export class OrdersService {
     const [rows, [found]] = await Promise.all([
       this.db.query.orders.findMany({
         where,
-        with: { items: { columns: { id: true, name: true, quantity: true, kind: true }, orderBy: asc(orderItems.sortOrder) } },
+        with: { items: { columns: { id: true, name: true, quantity: true, kind: true, note: true }, orderBy: asc(orderItems.sortOrder) } },
         orderBy: desc(orders.createdAt),
         limit: query.pageSize,
         offset: (query.page - 1) * query.pageSize,
@@ -79,7 +79,7 @@ export class OrdersService {
       this.db.select({ total: count() }).from(orders).where(where),
     ]);
     return {
-      rows: rows.map((order) => ({ ...order, ...stepsOf(order) })),
+      rows: rows.map((order) => ({ ...order, ...stepsOf(order), customerWhatsappUrl: messageToCustomer(order, name) })),
       total: found?.total ?? 0,
       page: query.page,
       pageSize: query.pageSize,
@@ -104,12 +104,11 @@ export class OrdersService {
       this.db.select().from(orderMovements).where(eq(orderMovements.orderId, id)).orderBy(asc(orderMovements.createdAt)),
       this.settings.get('general'),
     ]);
-    const greeting = `مرحبًا ${order.customerName}، معك مطعم ${name}.\n${CUSTOMER_MESSAGES[order.status]}.\nرقم الطلب: ${order.number}`;
     return {
       ...order,
       movements,
       ...stepsOf(order),
-      customerWhatsappUrl: whatsappLink(order.customerPhone, greeting),
+      customerWhatsappUrl: messageToCustomer(order, name),
     };
   }
 
@@ -148,8 +147,11 @@ export class OrdersService {
         await tx.update(orderItems).set({ unitPrice: item.unitPrice }).where(eq(orderItems.id, item.id));
       }
 
+      // A fee agreed by hand replaces both the usual fee and the offer that covered it.
       const isFeeChanged = input.deliveryFee !== order.deliveryFee;
       const deliveryDiscount = isFeeChanged ? 0 : order.deliveryDiscount;
+      const droppedOffers = isFeeChanged ? order.appliedOffers.filter((offer) => offer.isOnDelivery) : [];
+      if (isCommitted(order.status)) await this.offers.countUse(droppedOffers.map(({ id: offerId }) => offerId), -1, tx);
       const subtotal = roundMoney(items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0), currency.decimals);
       const total = roundMoney(
         subtotal - order.itemDiscount - order.orderDiscount + input.deliveryFee - deliveryDiscount + input.adjustment,
@@ -163,6 +165,7 @@ export class OrdersService {
           subtotal,
           deliveryFee: input.deliveryFee,
           deliveryDiscount,
+          appliedOffers: order.appliedOffers.filter((offer) => !droppedOffers.includes(offer)),
           adjustment: input.adjustment,
           adjustmentNote: input.adjustmentNote,
           total,
@@ -303,6 +306,11 @@ export class OrdersService {
     if (!order) throw new NotFoundException('الطلب غير موجود');
     return order;
   }
+}
+
+/** Opens a chat with the customer, already saying what the order's status calls for. */
+function messageToCustomer({ customerName, customerPhone, status, number }: Order, restaurant: string): string {
+  return whatsappLink(customerPhone, `مرحبًا ${customerName}، معك مطعم ${restaurant}.\n${CUSTOMER_MESSAGES[status]}.\nرقم الطلب: ${number}`);
 }
 
 function mergeQuantities(items: OrderItem[]): { productId: string; quantity: number }[] {

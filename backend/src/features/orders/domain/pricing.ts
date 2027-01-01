@@ -1,4 +1,5 @@
 import { roundMoney } from '../../../common/money.js';
+import type { AppliedOffer } from '../../../database/schema/index.js';
 import { covers, discountOn, type Offer } from '../../offers/offer-rules.js';
 
 export interface PricingLine {
@@ -24,7 +25,7 @@ export interface Quote {
   deliveryDiscount: number;
   total: number;
   hasUnpricedItems: boolean;
-  appliedOffers: { id: string; title: string; amount: number }[];
+  appliedOffers: AppliedOffer[];
   /** Why a coupon that exists changed nothing; null when it was used or none was given. */
   couponNotice: string | null;
 }
@@ -44,9 +45,9 @@ export interface PricingInput {
  */
 export function priceOrder(input: PricingInput): Quote {
   const round = (amount: number) => roundMoney(amount, input.decimals);
-  const applied = new Map<string, { id: string; title: string; amount: number }>();
+  const applied = new Map<string, AppliedOffer>();
   const note = (offer: Offer, amount: number) => {
-    const entry = applied.get(offer.id) ?? { id: offer.id, title: offer.title, amount: 0 };
+    const entry = applied.get(offer.id) ?? { id: offer.id, title: offer.title, amount: 0, isOnDelivery: offer.kind === 'free_delivery' };
     entry.amount = round(entry.amount + amount);
     applied.set(offer.id, entry);
   };
