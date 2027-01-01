@@ -1,0 +1,76 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import type { ZodType } from 'zod';
+import type { Actor } from '../../common/actor.js';
+import { uuid } from '../../common/fields.js';
+import { ZodPipe } from '../../common/zod.pipe.js';
+import { Allow, CurrentActor } from '../auth/access.js';
+import { Ledger } from '../movements/ledger.js';
+import { SECTION_LABELS, sectionName, sections, zoneInput, type SectionName, type Settings, type ZoneInput } from './settings.schema.js';
+import { SettingsService } from './settings.service.js';
+import { StorefrontCache } from './storefront-cache.js';
+
+const idParam = new ZodPipe(uuid);
+
+@Controller()
+export class SettingsController {
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly ledger: Ledger,
+    private readonly cache: StorefrontCache,
+  ) {}
+
+  @Get('storefront')
+  storefront() {
+    return this.settings.storefront();
+  }
+
+  @Get('admin/settings')
+  @Allow('settings.manage')
+  all() {
+    return this.settings.all();
+  }
+
+  @Put('admin/settings/:section')
+  @Allow('settings.manage')
+  async save(@Param('section', new ZodPipe(sectionName)) section: SectionName, @Body() body: unknown, @CurrentActor() actor: Actor) {
+    const value = new ZodPipe(sections[section] as ZodType<Settings[SectionName]>).transform(body);
+    const saved = await this.settings.save(section, value);
+    await this.changed(`عدّل «${SECTION_LABELS[section]}»`, actor);
+    return saved;
+  }
+
+  @Get('admin/zones')
+  @Allow('settings.manage')
+  zones() {
+    return this.settings.zones();
+  }
+
+  @Post('admin/zones')
+  @Allow('settings.manage')
+  async addZone(@Body(new ZodPipe(zoneInput)) body: ZoneInput, @CurrentActor() actor: Actor) {
+    const zone = await this.settings.addZone(body);
+    await this.changed(`أضاف منطقة التوصيل «${zone.name}»`, actor);
+    return zone;
+  }
+
+  @Put('admin/zones/:id')
+  @Allow('settings.manage')
+  async updateZone(@Param('id', idParam) id: string, @Body(new ZodPipe(zoneInput)) body: ZoneInput, @CurrentActor() actor: Actor) {
+    const zone = await this.settings.updateZone(id, body);
+    await this.changed(`عدّل منطقة التوصيل «${zone.name}»`, actor);
+    return zone;
+  }
+
+  @Delete('admin/zones/:id')
+  @Allow('settings.manage')
+  @HttpCode(204)
+  async removeZone(@Param('id', idParam) id: string, @CurrentActor() actor: Actor) {
+    const zone = await this.settings.removeZone(id);
+    await this.changed(`حذف منطقة التوصيل «${zone.name}»`, actor);
+  }
+
+  private async changed(summary: string, actor: Actor): Promise<void> {
+    await this.ledger.staffDid('الإعدادات', summary, actor);
+    this.cache.refresh('settings');
+  }
+}
