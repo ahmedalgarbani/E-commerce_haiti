@@ -1,0 +1,805 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ---------------------------------------------------------------- letters */
+
+@font-face {
+  font-family: 'Reem Kufi';
+  src: url('/fonts/reem-kufi-arabic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Reem Kufi';
+  src: url('/fonts/reem-kufi-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2013-203A, U+20AC, U+2122;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-arabic-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2013-203A, U+20AC, U+2122;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-arabic-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-latin-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2013-203A, U+20AC, U+2122;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-arabic-600.woff2') format('woff2');
+  font-weight: 600 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Plex Arabic';
+  src: url('/fonts/plex-arabic-latin-600.woff2') format('woff2');
+  font-weight: 600 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2013-203A, U+20AC, U+2122;
+}
+
+/* ----------------------------------------------------------------- tokens */
+
+/* The values behind these names come from the restaurant's own palette; see lib/theme. */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-wall: var(--wall);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-gypsum: var(--gypsum);
+  --color-gypsum-shade: var(--gypsum-shade);
+  --color-primary: var(--primary);
+  --color-primary-deep: var(--primary-deep);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-text: var(--primary-text);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-secondary-deep: var(--secondary-deep);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-secondary-text: var(--secondary-text);
+  --color-on-secondary: var(--on-secondary);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-support: var(--support);
+  --color-support-deep: var(--support-deep);
+  --color-support-soft: var(--support-soft);
+  --color-support-text: var(--support-text);
+  --color-on-support: var(--on-support);
+  --color-tone: var(--tone);
+  --color-tone-deep: var(--tone-deep);
+  --color-tone-soft: var(--tone-soft);
+  --color-tone-text: var(--tone-text);
+  --color-on-tone: var(--on-tone);
+  --color-street: var(--street);
+  --color-on-street: var(--on-street);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --font-sans: 'Plex Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --font-display: 'Reem Kufi', 'Plex Arabic', system-ui, sans-serif;
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --shadow-float: 0 1px 2px rgb(20 10 12 / 0.08), 0 14px 32px -14px rgb(20 10 12 / 0.32);
+}
+
+/* A tone lets a whole block borrow one of the four glass colours. */
+@layer base {
+  :root,
+  [data-tone='primary'] {
+    --tone: var(--primary);
+    --tone-deep: var(--primary-deep);
+    --tone-soft: var(--primary-soft);
+    --tone-text: var(--primary-text);
+    --on-tone: var(--on-primary);
+  }
+  [data-tone='secondary'] {
+    --tone: var(--secondary);
+    --tone-deep: var(--secondary-deep);
+    --tone-soft: var(--secondary-soft);
+    --tone-text: var(--secondary-text);
+    --on-tone: var(--on-secondary);
+  }
+  [data-tone='accent'] {
+    --tone: var(--accent);
+    --tone-deep: var(--accent-deep);
+    --tone-soft: var(--accent-soft);
+    --tone-text: var(--accent-text);
+    --on-tone: var(--on-accent);
+  }
+  [data-tone='support'] {
+    --tone: var(--support);
+    --tone-deep: var(--support-deep);
+    --tone-soft: var(--support-soft);
+    --tone-text: var(--support-text);
+    --on-tone: var(--on-support);
+  }
+
+  html {
+    background: var(--wall);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 8.5rem;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--wall);
+    line-height: 1.7;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.25;
+    /* The letterforms are wide and the space between words is not; without this, words run together. */
+    word-spacing: 0.14em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role='button'],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--secondary-text);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  input[type='number']::-webkit-inner-spin-button {
+    display: none;
+  }
+  input[type='number'] {
+    appearance: textfield;
+  }
+}
+
+/* ------------------------------------------------------ the house: windows */
+
+@layer components {
+  .shell {
+    width: min(100% - 2rem, 78rem);
+    margin-inline: auto;
+  }
+  @media (width >= 48rem) {
+    .shell {
+      width: min(100% - 4rem, 78rem);
+    }
+  }
+
+  .qamariya {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Light falls through the middle of the pane and fades toward the rim. */
+  .lit {
+    position: relative;
+  }
+  .lit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(75% 105% at 50% 100%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12) 55%, rgb(0 0 0 / 0.16));
+    mix-blend-mode: soft-light;
+  }
+
+  .window {
+    --frame: 9px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .window-frame {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--frame) var(--frame) 0;
+    border-radius: 999px 999px 0 0;
+    background: linear-gradient(200deg, var(--gypsum) 40%, color-mix(in oklab, var(--gypsum), var(--gypsum-shade) 60%));
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 30%),
+      0 2px 0 1px var(--gypsum),
+      0 26px 44px -26px rgb(20 10 12 / 0.55);
+  }
+  .window-glass {
+    overflow: hidden;
+    border-radius: 999px 999px 0 0;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14);
+  }
+  .window-beam {
+    height: calc(var(--frame) * 1.1);
+    flex: none;
+  }
+  .window-opening {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    perspective: 900px;
+    background:
+      radial-gradient(90% 75% at 50% 62%, color-mix(in oklab, var(--tone), white 26%), transparent 72%),
+      linear-gradient(var(--tone-deep), var(--tone) 65%);
+    box-shadow:
+      inset 0 10px 18px -8px rgb(0 0 0 / 0.5),
+      inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+  .window-dish {
+    position: absolute;
+    z-index: 1;
+    inset: 7% -7% -4%;
+    display: grid;
+    grid-template: 100% / 100%;
+    place-items: end center;
+    transition: transform 600ms var(--ease-soft);
+  }
+  .window-dish img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  /* After dark the windows are the lamps of the street. */
+  [data-theme='dark'] .window-frame {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--gypsum), white 12%),
+      0 0 90px -8px color-mix(in oklab, var(--tone), transparent 42%);
+  }
+  [data-theme='dark'] .window-opening {
+    background:
+      radial-gradient(75% 62% at 50% 66%, color-mix(in oklab, var(--tone), var(--lamp) 58%), transparent 78%),
+      linear-gradient(var(--tone-deep), var(--tone) 70%);
+  }
+  .window-sill {
+    position: relative;
+    height: calc(var(--frame) * 1.45);
+    margin-inline: calc(var(--frame) * -1);
+    border-radius: 3px;
+    background: linear-gradient(var(--gypsum), color-mix(in oklab, var(--gypsum), var(--gypsum-shade) 55%));
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 30%),
+      0 14px 20px -12px rgb(20 10 12 / 0.55);
+  }
+
+  /* Painted wooden shutters. They swing open once, and stay ajar against the wall. */
+  .shutter {
+    position: absolute;
+    inset-block: 0;
+    width: 50%;
+    backface-visibility: visible;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0.22), transparent 12% 88%, rgb(0 0 0 / 0.22)),
+      var(--tone-deep);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  }
+  .shutter::before {
+    content: '';
+    position: absolute;
+    inset: 7% 16%;
+    border: 1.5px solid color-mix(in oklab, var(--tone-deep), white 30%);
+    box-shadow: inset 2px 2px 0 rgb(0 0 0 / 0.28);
+    background:
+      conic-gradient(from 45deg, color-mix(in oklab, var(--tone-deep), white 14%) 25%, transparent 0 50%, color-mix(in oklab, var(--tone-deep), white 14%) 0 75%, transparent 0) 50% 0 / 22px 22px;
+  }
+  .shutter-right {
+    right: 0;
+    transform-origin: 100% 50%;
+    transform: rotateY(-101deg);
+    transition: transform 1100ms var(--ease-soft);
+  }
+  .shutter-left {
+    left: 0;
+    transform-origin: 0% 50%;
+    transform: rotateY(101deg);
+    transition: transform 1100ms var(--ease-soft);
+  }
+  .shutters-closed .shutter-right,
+  .shutters-closed .shutter-left {
+    transform: none;
+  }
+
+  /* The window of a product card: a niche with a tinted back wall. */
+  .card-window {
+    perspective: 700px;
+    background: radial-gradient(85% 70% at 50% 68%, color-mix(in oklab, var(--tone-soft), var(--raised) 55%), var(--tone-soft));
+    box-shadow:
+      inset 0 0 0 7px var(--gypsum),
+      inset 0 0 0 8px color-mix(in oklab, var(--tone), transparent 72%),
+      inset 0 22px 26px -14px color-mix(in oklab, var(--tone), transparent 62%),
+      0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 30%);
+  }
+  [data-theme='dark'] .card-window {
+    background: radial-gradient(85% 70% at 50% 68%, color-mix(in oklab, var(--tone), var(--lamp) 12%), color-mix(in oklab, var(--tone-deep), black 35%));
+  }
+
+  /* Coloured light the window throws on the wall below it. */
+  .cast {
+    position: absolute;
+    translate: -14% -6px;
+    pointer-events: none;
+    transform-origin: 50% 0;
+    filter: blur(7px) saturate(1.25);
+    mix-blend-mode: multiply;
+    opacity: 0.34;
+    scale: 1 1.7;
+    mask-image: linear-gradient(transparent 4%, #000 34%, transparent 96%);
+  }
+  .dark .cast,
+  [data-theme='dark'] .cast {
+    mix-blend-mode: screen;
+    opacity: 0.3;
+  }
+
+  /* Carved gypsum band between two floors of the house. */
+  .frieze {
+    height: 26px;
+    background: var(--line-strong);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='26' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M0 1.5h40M0 24.500h40M0 20 20 6l20 14M0 13 9.300 6.500M40 13l-9.300-6.500M14 20l6-4.200L26 20'/%3E%3C/svg%3E")
+      repeat-x center / 40px 26px;
+  }
+
+  /* Baked brick, only there at night when the house is seen from the street. */
+  .bricks {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-theme='dark'] .bricks::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklab, var(--line), transparent 45%);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40' fill='none' stroke='%23000'%3E%3Cpath d='M0 .5h60M0 20.500h60M15.500 0v20M45.500 20v20'/%3E%3C/svg%3E") 50% 0 / 60px 40px,
+      linear-gradient(#000 55%, transparent);
+    mask-composite: intersect;
+  }
+
+  .site-header {
+    background: color-mix(in oklab, var(--wall), transparent 10%);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+  @supports (animation-timeline: scroll()) {
+    .site-header {
+      border-bottom: 1px solid transparent;
+      animation: draw-line linear both;
+      animation-timeline: scroll();
+      animation-range: 0 60px;
+    }
+  }
+
+  /* Dialogs: a sheet from below on a phone; a side panel or a centred card on a wide screen. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  html[data-had-scroll-bar]:has(dialog[open]) {
+    scrollbar-gutter: stable;
+    /* Only the empty scrollbar strip shows this; the backdrop cannot cover it. */
+    background: color-mix(in srgb, var(--wall), rgb(18 9 12) 55%);
+  }
+  .sheet {
+    --away: translateY(100%);
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 93dvh;
+    overflow: hidden;
+    border-radius: 26px 26px 0 0;
+    background: var(--raised);
+    color: var(--ink);
+    isolation: isolate;
+    opacity: 0;
+    transform: var(--away);
+    transition:
+      transform 380ms var(--ease-soft),
+      opacity 220ms,
+      display 380ms allow-discrete,
+      overlay 380ms allow-discrete;
+  }
+  .sheet[open] {
+    display: flex;
+    opacity: 1;
+    transform: none;
+  }
+  .sheet::backdrop {
+    background: rgb(18 9 12 / 0.55);
+    opacity: 0;
+    transition:
+      opacity 300ms,
+      display 300ms allow-discrete,
+      overlay 300ms allow-discrete;
+  }
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: var(--away);
+    }
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .sheet-side {
+    height: 93dvh;
+  }
+  @media (width >= 48rem) {
+    .sheet-side {
+      --away: translateX(-100%);
+      inset: 0 auto 0 0;
+      width: 28rem;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0 26px 26px 0;
+    }
+    .sheet-center {
+      --away: translateY(28px) scale(0.97);
+      inset: 0;
+      margin: auto;
+      width: min(34rem, 92vw);
+      height: fit-content;
+      max-height: 88dvh;
+      border-radius: 26px;
+    }
+  }
+
+  .select {
+    appearance: none;
+    padding-inline-end: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 0.9rem center;
+  }
+
+  .scroll-row {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .scroll-row > * {
+    scroll-snap-align: start;
+    flex: none;
+  }
+
+  /* Panes of coloured glass held in one gypsum frame. */
+  .leaded {
+    padding: 10px;
+    border-radius: 30px;
+    background: var(--gypsum);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 20%),
+      0 34px 54px -34px rgb(20 10 12 / 0.5);
+  }
+  .leaded .pane {
+    border-radius: 10px;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 0.14),
+      inset 0 12px 20px -12px rgb(0 0 0 / 0.45);
+  }
+  .leaded .pane:first-child {
+    border-start-start-radius: 21px;
+  }
+  .pane::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -20;
+    background:
+      radial-gradient(70% 90% at 100% 0%, rgb(255 255 255 / 0.2), transparent 70%),
+      radial-gradient(80% 90% at 0% 100%, color-mix(in oklab, var(--tone-deep), transparent 20%), transparent 75%);
+  }
+
+  /* The menu's own house: one floor for each category. */
+  .tower {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-radius: 3px 3px 0 0;
+    background: var(--street);
+    color: var(--on-street);
+    box-shadow: 0 30px 40px -30px rgb(20 10 12 / 0.7);
+  }
+  .tower::before {
+    content: '';
+    position: absolute;
+    inset: -11px 0 auto;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, var(--street) 0 7.69%, transparent 0 15.385%);
+  }
+  .tower-floor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 4.1rem;
+    padding: 0.5rem 1.1rem;
+    border-bottom: 3px dashed color-mix(in oklab, var(--on-street), transparent 55%);
+    font-weight: 600;
+    transition: background-color 300ms;
+  }
+  .tower-floor:hover {
+    background: color-mix(in oklab, var(--on-street), transparent 92%);
+  }
+  .tower-window {
+    width: 15px;
+    height: 24px;
+    border: 2px solid color-mix(in oklab, var(--on-street), transparent 25%);
+    border-radius: 99px 99px 0 0;
+    background: rgb(0 0 0 / 0.3);
+    transition:
+      background-color 260ms,
+      box-shadow 260ms,
+      border-color 260ms;
+  }
+  .tower-window:nth-child(2) { transition-delay: 110ms; }
+  .tower-window:nth-child(3) { transition-delay: 220ms; }
+  .is-lit .tower-window {
+    border-color: var(--on-street);
+    background: color-mix(in oklab, var(--tone), white 12%);
+    box-shadow: 0 0 16px 1px color-mix(in oklab, var(--tone), white 20%);
+  }
+  .tower-door {
+    display: block;
+    width: 34px;
+    height: 46px;
+    margin: 18px auto 0;
+    border: 3px solid color-mix(in oklab, var(--on-street), transparent 25%);
+    border-bottom: 0;
+    border-radius: 99px 99px 0 0;
+    background: rgb(0 0 0 / 0.35);
+  }
+
+  /* One window for each step of an order. */
+  .order-window .window {
+    --frame: clamp(4px, 0.9vw, 9px);
+  }
+  .order-window .window-frame,
+  .order-window .qamariya {
+    transition: filter 900ms var(--ease-soft), box-shadow 900ms var(--ease-soft);
+  }
+  .order-window.is-dark .qamariya {
+    filter: grayscale(0.9) opacity(0.6);
+  }
+  .order-window.is-dark .shutter {
+    filter: grayscale(0.72) brightness(1.25);
+  }
+  [data-theme='dark'] .order-window.is-dark .window-frame {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--gypsum), white 12%);
+    filter: brightness(0.7);
+  }
+
+  .whatsapp-button {
+    display: inline-flex;
+    min-height: 3.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    border-radius: 1.1rem;
+    padding-inline: 1.9rem;
+    background: #128c4b;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 16px 26px -14px #128c4b;
+    transition: background-color 200ms, translate 200ms;
+  }
+  .whatsapp-button:hover {
+    background: #0e7a40;
+  }
+  .whatsapp-button:active {
+    translate: 0 1px;
+  }
+
+  /* Coloured glass floating in the broth. */
+  .glass-piece {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 0 0 2.5px var(--gypsum),
+      0 7px 12px -3px rgb(40 15 0 / 0.55);
+  }
+  .steam {
+    position: absolute;
+    inset: -14% 24% auto;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 9;
+    stroke-linecap: round;
+    filter: blur(6px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  [data-theme='light'] .steam {
+    stroke: #d9d3cc;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+    text-decoration-color: color-mix(in oklab, currentColor, transparent 60%);
+    transition: text-decoration-color 200ms;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ----------------------------------------------------------------- motion */
+
+@keyframes draw-line {
+  to { border-color: var(--line); }
+}
+@keyframes swing-right {
+  from { transform: none; }
+}
+@keyframes swing-left {
+  from { transform: none; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(18%) scale(0.86) rotate(-7deg); }
+}
+@keyframes drop-in {
+  from { opacity: 0; translate: 0 -190px; scale: 1.5; rotate: -25deg; }
+  62% { opacity: 1; translate: 0 5px; scale: 0.86; rotate: 4deg; }
+}
+@keyframes bob {
+  50% { translate: 0 -3px; rotate: 1.2deg; }
+}
+@keyframes glow {
+  50% { filter: drop-shadow(0 0 18px color-mix(in oklab, var(--tone), white 15%)); }
+}
+@keyframes steam {
+  from { stroke-dasharray: 0 150; stroke-dashoffset: 0; opacity: 0; }
+  40% { opacity: 1; }
+  to { stroke-dasharray: 90 150; stroke-dashoffset: -150; opacity: 0; }
+}
+@keyframes set-down {
+  from { opacity: 0; translate: 0 -46px; scale: 1.35; rotate: -14deg; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .opens .shutter-right { animation: swing-right 1100ms var(--ease-soft) calc(var(--i, 0) * 130ms + 250ms) backwards; }
+  .opens .shutter-left { animation: swing-left 1100ms var(--ease-soft) calc(var(--i, 0) * 130ms + 250ms) backwards; }
+  .opens .window-dish { animation: arrive 900ms var(--ease-spring) calc(var(--i, 0) * 130ms + 620ms) backwards; }
+  .drops-in { animation: drop-in 620ms var(--ease-soft); }
+  .drops-in > * { animation: bob 4s ease-in-out infinite; }
+  .drops-in:nth-child(2n) > * { animation-delay: -1.3s; }
+  .drops-in:nth-child(3n) > * { animation-delay: -2.6s; }
+  .order-window.is-here .window { animation: glow 2.6s ease-in-out infinite; }
+  .steam path { animation: steam 5.5s ease-in infinite; }
+  .steam path:nth-child(2) { animation-delay: -1.9s; }
+  .steam path:nth-child(3) { animation-delay: -3.7s; }
+  .sets-down .plate { animation: set-down 560ms var(--ease-spring) backwards; }
+  .sets-down .plate:nth-of-type(2n) { animation-delay: 70ms; }
+  .sets-down .plate:nth-of-type(3n) { animation-delay: 150ms; }
+  .sets-down .plate:nth-of-type(5n) { animation-delay: 230ms; }
+  .rise { animation: rise 700ms var(--ease-soft) calc(var(--i, 0) * 70ms) backwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (hover: hover) {
+  .window:hover .window-dish {
+    transform: scale(1.07) rotate(3deg);
+  }
+  .window .window-glass {
+    transition: filter 400ms;
+  }
+  .window:hover .window-glass {
+    filter: brightness(1.12) saturate(1.1);
+  }
+}
+
+/* The theme toggle grows the new theme from the button; nothing else may move meanwhile. */
+.theme-switching::view-transition-old(root),
+.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/*
+ * React shrinks this layer to nothing so that clicks reach the page below. On a right-to-left page
+ * an empty layer sits against the right edge and takes every moving piece out of sight with it.
+ */
+::view-transition {
+  right: auto;
+  width: 100%;
+}
+
+/* A dish travels from its card to its own page. */
+::view-transition-group(.dish) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -1,0 +1,483 @@
+/* The staff side: the same house seen from inside. Calm surfaces, one brick tower to move through. */
+
+@layer components {
+  .admin-shell {
+    min-height: 100dvh;
+  }
+  @media (width >= 64rem) {
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+    }
+  }
+
+  /* ---- the tower */
+
+  .admin-tower {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    padding: 1.75rem 0 0;
+  }
+  .admin-house {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    background: var(--street);
+    color: var(--on-street);
+  }
+  .admin-tower .admin-house::before {
+    content: '';
+    position: absolute;
+    inset: -11px 0 auto;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, var(--street) 0 7.69%, transparent 0 15.385%);
+  }
+  .admin-house::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.07;
+    background: var(--on-street);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40' fill='none' stroke='%23000'%3E%3Cpath d='M0 .5h60M0 20.500h60M15.500 0v20M45.500 20v20'/%3E%3C/svg%3E") 50% 0 / 60px 40px;
+  }
+  /* The white gypsum zigzag that separates the floors of an old Sana'ani house. */
+  .floor-band {
+    height: 11px;
+    flex: none;
+    margin-block: clamp(0.05rem, calc(1.6dvh - 0.6rem), 0.5rem);
+    background: color-mix(in oklab, var(--on-street), transparent 62%);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Cpath d='M0 9.500 8 1.500l8 8'/%3E%3C/svg%3E") repeat-x center / 16px 11px;
+  }
+  .floor-link {
+    display: flex;
+    /* All twelve links fit on a small laptop without scrolling. */
+    min-height: clamp(1.95rem, 5.35dvh, 2.95rem);
+    align-items: center;
+    gap: 0.8rem;
+    padding-inline: 1.1rem 0.9rem;
+    color: color-mix(in oklab, var(--on-street), transparent 16%);
+    font-weight: 500;
+    transition: background-color 200ms, color 200ms;
+  }
+  .floor-link:hover {
+    background: color-mix(in oklab, var(--on-street), transparent 93%);
+    color: var(--on-street);
+  }
+  .floor-link:focus-visible {
+    outline-color: var(--on-street);
+    outline-offset: -3px;
+  }
+  .floor-link[aria-current] {
+    background: linear-gradient(to left, color-mix(in oklab, var(--tone), transparent 35%), transparent 92%);
+    color: #fff;
+    font-weight: 600;
+  }
+  .niche {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.8rem;
+    height: clamp(1.7rem, 4dvh, 2.2rem);
+    padding-top: 0.2rem;
+    border: 1.5px solid color-mix(in oklab, var(--on-street), transparent 72%);
+    border-radius: 99px 99px 4px 4px;
+    background: rgb(0 0 0 / 0.26);
+    transition: background-color 300ms, box-shadow 300ms, border-color 300ms, color 300ms;
+  }
+  .is-lit .niche {
+    border-color: color-mix(in oklab, var(--on-street), transparent 15%);
+    background: var(--tone);
+    color: var(--on-tone);
+    box-shadow: 0 0 16px -1px color-mix(in oklab, var(--tone), white 18%);
+  }
+
+  /* A strip of the street: brick, crenels above, and windows that light up when someone waits. */
+  .house-front {
+    position: relative;
+    isolation: isolate;
+    margin-top: 12px;
+    padding-bottom: 0;
+    background: var(--street);
+    color: var(--on-street);
+  }
+  .house-front::before {
+    content: '';
+    position: absolute;
+    inset: -11px 0 auto;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, var(--street) 0 1.65rem, transparent 0 3.3rem);
+  }
+  .house-front::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.07;
+    background: var(--on-street);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40' fill='none' stroke='%23000'%3E%3Cpath d='M0 .5h60M0 20.500h60M15.500 0v20M45.500 20v20'/%3E%3C/svg%3E") 50% 0 / 60px 40px;
+  }
+
+  /* The way in: one tall doorway with its fanlight, and the form standing in it. */
+  .doorway {
+    background: var(--raised);
+    box-shadow:
+      inset 0 10px 18px -12px rgb(0 0 0 / 0.35),
+      inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  }
+
+  /* ---- surfaces */
+
+  .panel {
+    border-radius: 1.25rem;
+    background: var(--raised);
+  }
+
+  .records {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  .records th {
+    padding: 0.8rem 0.9rem;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .records td {
+    padding: 0.65rem 0.9rem;
+    border-top: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .records :is(th, td):first-child {
+    padding-inline-start: 1.25rem;
+  }
+  .records :is(th, td):last-child {
+    padding-inline-end: 1.25rem;
+  }
+  .records tbody tr {
+    position: relative;
+    transition: background-color 150ms;
+  }
+  .records tbody tr:hover {
+    background: color-mix(in oklab, var(--sunken), transparent 45%);
+  }
+  .records .is-group th {
+    padding-block: 1.5rem 0.6rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .records tbody tr.is-group:first-child th {
+    border-top: 0;
+  }
+  .records tbody tr.is-group:hover {
+    background: none;
+  }
+  .records .is-group + tr td {
+    border-top: 0;
+  }
+  .records .is-number {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Anything to press inside a row sits above the link that covers the row. */
+  .records .is-active-cell {
+    position: relative;
+    z-index: 1;
+  }
+  @media (width < 48rem) {
+    .records,
+    .records tbody,
+    .records tr,
+    .records td {
+      display: block;
+    }
+    .records thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .records tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-auto-flow: dense;
+      gap: 0.2rem 1rem;
+      padding: 0.95rem 1.1rem;
+    }
+    .records tr + tr {
+      border-top: 1px solid var(--line);
+    }
+    .records .is-group {
+      display: block;
+      padding-block: 1.4rem 0;
+    }
+    .records .is-group th {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .records .is-group + tr {
+      border-top: 0;
+    }
+    .records td {
+      grid-column: 1;
+      border: 0;
+    }
+    .records td,
+    .records td:first-child,
+    .records td:last-child {
+      padding: 0;
+    }
+    .records .on-phone-side {
+      grid-column: 2;
+      justify-self: end;
+      text-align: end;
+    }
+    .records .on-phone-line {
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .records .on-phone-line:has(.switch) {
+      align-items: center;
+    }
+    .records .on-phone-line::before {
+      content: attr(data-label);
+      flex: none;
+      color: var(--ink-3);
+      font-size: 0.8125rem;
+    }
+    .records .on-phone-hidden {
+      display: none;
+    }
+  }
+
+  .popup {
+    position: fixed;
+    inset: auto;
+    min-width: 12.5rem;
+    padding: 0.4rem;
+    border-radius: 1rem;
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 18px 44px -14px rgb(20 10 12 / 0.45);
+  }
+  .popup-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    padding-inline: 0.8rem;
+    border-radius: 0.7rem;
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+  .popup-item:hover {
+    background: var(--sunken);
+  }
+
+  .switch {
+    position: relative;
+    flex: none;
+    width: 2.9rem;
+    height: 1.7rem;
+    border-radius: 99px;
+    background: var(--line-strong);
+    vertical-align: middle;
+    transition: background-color 200ms;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset-block: 3px;
+    inset-inline-start: 3px;
+    width: calc(1.7rem - 6px);
+    border-radius: 99px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    transition: translate 220ms var(--ease-spring);
+  }
+  /* A finger needs more room than the switch itself takes. */
+  .switch::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem -0.375rem;
+  }
+  .switch[aria-checked='true'] {
+    background: var(--support);
+  }
+  .switch[aria-checked='true']::before {
+    translate: -1.2rem 0;
+  }
+
+  .skeleton {
+    border-radius: 0.5rem;
+    background: var(--sunken);
+  }
+
+  /* ---- an order as a kitchen ticket, torn from the roll */
+
+  .ticket {
+    --tooth: 7px;
+    padding: 0.9rem 1rem calc(0.9rem + var(--tooth));
+    border-radius: 5px 5px 0 0;
+    background: var(--raised);
+    mask:
+      linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+      conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+  }
+  .ticket-hang {
+    filter: drop-shadow(0 1px 0.5px rgb(20 10 12 / 0.1)) drop-shadow(0 8px 12px rgb(20 10 12 / 0.1));
+  }
+  .ticket-tear {
+    border-top: 2px dashed var(--line-strong);
+    margin-inline: -1rem;
+  }
+  .rail {
+    position: relative;
+    height: 9px;
+    border-radius: 99px;
+    background: linear-gradient(color-mix(in oklab, var(--line-strong), white 35%), var(--line-strong) 60%, color-mix(in oklab, var(--line-strong), black 18%));
+  }
+
+  /* ---- charts: fixed meanings, so they do not follow the restaurant's colours */
+
+  :root {
+    --chart-won: #0f7a4d;
+    --chart-active: #3b8ee0;
+    --chart-waiting: #e0a11b;
+    --chart-lost: #c23b3b;
+    --on-chart-won: #fff;
+    --on-chart-active: #0e0b0d;
+    --on-chart-waiting: #0e0b0d;
+    --on-chart-lost: #fff;
+  }
+  :root[data-theme='dark'] {
+    --chart-won: #2f9e6b;
+    --chart-active: #4b8fe0;
+    --chart-waiting: #c68b12;
+    --chart-lost: #d24a46;
+    --on-chart-won: #0e0b0d;
+  }
+}
+
+/* The storefront at the size of a phone, drawn smaller so that it fits beside a form. */
+.site-preview {
+  --scale: 0.79;
+  box-sizing: content-box;
+  width: calc(390px * var(--scale));
+  height: calc(760px * var(--scale));
+  margin-inline: auto;
+  overflow: hidden;
+  border: 9px solid var(--gypsum);
+  border-radius: 2.1rem;
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 30%),
+    0 30px 50px -30px rgb(20 10 12 / 0.55);
+}
+.site-preview iframe {
+  width: 390px;
+  height: 760px;
+  background: var(--wall);
+  transform: scale(var(--scale));
+  transform-origin: top right;
+}
+@media (width < 23rem) {
+  .site-preview {
+    --scale: 0.69;
+  }
+}
+
+/* A pane of glass in its gypsum frame. Pressing it opens the colour picker. */
+.colour-pane {
+  position: relative;
+  width: 4.75rem;
+  aspect-ratio: 1 / 1.12;
+  border: 6px solid var(--gypsum);
+  border-bottom-width: 4px;
+  border-radius: 999px 999px 7px 7px;
+  background: var(--pane);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--gypsum-shade), transparent 20%),
+    0 16px 24px -16px rgb(20 10 12 / 0.6);
+  transition: translate 200ms;
+}
+.colour-pane:hover {
+  translate: 0 -3px;
+}
+.colour-pane:focus-within {
+  outline: 3px solid var(--secondary-text);
+  outline-offset: 3px;
+}
+.colour-pane input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* Messages rise above the save bar instead of lying on it. */
+body:has(.save-bar:not([inert])) .toaster {
+  bottom: 12.5rem;
+}
+@media (width >= 40rem) {
+  body:has(.save-bar:not([inert])) .toaster {
+    bottom: 9.75rem;
+  }
+}
+@media (width >= 64rem) {
+  body:has(.save-bar:not([inert])) .toaster {
+    bottom: 6.25rem;
+  }
+}
+
+@keyframes breathe {
+  50% { opacity: 0.55; }
+}
+@keyframes ring {
+  0%, 100% { rotate: 0deg; }
+  15%, 45%, 75% { rotate: 14deg; }
+  30%, 60%, 90% { rotate: -12deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton { animation: breathe 1.5s ease-in-out infinite; }
+  .rings { animation: ring 900ms ease-in-out 3; transform-origin: 50% 0; }
+}
+
+/* Printing an order gives the kitchen its ticket and nothing else. */
+@media print {
+  body {
+    background: #fff;
+  }
+  .admin-shell,
+  [popover] {
+    display: none !important;
+  }
+  .print-ticket {
+    display: block !important;
+    width: 72mm;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  @page {
+    margin: 4mm;
+  }
+}
