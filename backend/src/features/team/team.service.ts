@@ -9,6 +9,7 @@ import { hashPassword } from '../auth/passwords.js';
 import { ALL_PERMISSIONS, type Permission } from '../auth/permissions.js';
 import { SessionsService, type SignedInUser } from '../auth/sessions.service.js';
 import { Ledger } from '../movements/ledger.js';
+import { holdsAll, isWithinReach } from './rules.js';
 
 export const newMemberInput = z.object({
   name: text('الاسم', 60, 2),
@@ -37,8 +38,8 @@ export type MemberInput = z.infer<typeof memberInput>;
 export type RoleInput = z.infer<typeof roleInput>;
 
 /**
- * Staff accounts and their roles. Two rules protect the restaurant: only an owner can touch owners,
- * and nobody can hand out a permission they do not hold themselves.
+ * Staff accounts and their roles. Nobody can hand out a permission they do not hold themselves, or
+ * change the account of someone who holds more than they do.
  */
 @Injectable()
 export class TeamService {
@@ -60,6 +61,7 @@ export class TeamService {
         roleId: users.roleId,
         roleName: roles.name,
         isOwner: roles.isOwner,
+        permissions: roles.permissions,
       })
       .from(users)
       .innerJoin(roles, eq(roles.id, users.roleId))
@@ -79,7 +81,7 @@ export class TeamService {
 
   async updateMember(id: string, input: MemberInput, by: SignedInUser): Promise<void> {
     const current = await this.findMember(id);
-    if (current.role.isOwner && !by.isOwner) throw new ForbiddenException('حساب المالك يعدّله المالك فقط');
+    checkWithinReach(current.role, by);
     if (id === by.id && (!input.isActive || input.roleId !== current.user.roleId)) {
       throw new ConflictException('لا يمكنك إيقاف حسابك أو تغيير دورك بنفسك');
     }
@@ -98,10 +100,8 @@ export class TeamService {
   async removeMember(id: string, by: SignedInUser): Promise<void> {
     if (id === by.id) throw new ConflictException('لا يمكنك حذف حسابك');
     const { user, role } = await this.findMember(id);
-    if (role.isOwner) {
-      if (!by.isOwner) throw new ForbiddenException('حساب المالك يحذفه المالك فقط');
-      await this.checkAnotherOwnerExists(id);
-    }
+    checkWithinReach(role, by);
+    if (role.isOwner) await this.checkAnotherOwnerExists(id);
     await this.db.delete(users).where(eq(users.id, id));
     await this.ledger.staffDid('المستخدمون', `حذف المستخدم «${user.name}»`, actorOf(by));
   }
@@ -166,8 +166,7 @@ export class TeamService {
 
   private async checkCanAssign(roleId: string, by: SignedInUser): Promise<void> {
     const role = await this.findRole(roleId);
-    if (role.isOwner && !by.isOwner) throw new ForbiddenException('دور المالك يمنحه المالك فقط');
-    checkHoldsAll(role.permissions as Permission[], by);
+    if (!isWithinReach(role, by)) throw new ForbiddenException('لا يمكنك منح صلاحية لا تملكها');
   }
 
   private async checkAnotherOwnerExists(exceptId: string): Promise<void> {
@@ -183,7 +182,9 @@ export class TeamService {
 const actorOf = (user: SignedInUser): Actor => ({ kind: 'staff', id: user.id, name: user.name });
 
 function checkHoldsAll(permissions: Permission[], by: SignedInUser): void {
-  if (!permissions.every((permission) => by.permissions.includes(permission))) {
-    throw new ForbiddenException('لا يمكنك منح صلاحية لا تملكها');
-  }
+  if (!holdsAll(permissions, by)) throw new ForbiddenException('لا يمكنك منح صلاحية لا تملكها');
+}
+
+function checkWithinReach(role: typeof roles.$inferSelect, by: SignedInUser): void {
+  if (!isWithinReach(role, by)) throw new ForbiddenException('صلاحيات هذا المستخدم أوسع من صلاحياتك، فلا يعدّل حسابه غير المالك أو من يملكها');
 }

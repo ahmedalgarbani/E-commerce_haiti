@@ -319,6 +319,7 @@ export interface Member {
   roleId: string;
   roleName: string;
   isOwner: boolean;
+  permissions: Permission[];
 }
 
 export interface Role {
