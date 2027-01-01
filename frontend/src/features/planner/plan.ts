@@ -23,6 +23,7 @@ interface Share {
   variety: number;
 }
 
+/** The first share is what the mood is about; the rest goes along with it. */
 const SHARES: Record<Mood, Share[]> = {
   homely: [
     { course: 'main', perGuest: 1, variety: 4 },
@@ -46,6 +47,15 @@ const SHARES: Record<Mood, Share[]> = {
   ],
 };
 
+const isReadyFor = (mood: Mood, item: MenuItem) => item.isOrderable && (mood === 'feast' || item.leadHours === 0);
+
+/** The moods this menu can serve today. A house without sweets does not offer an evening of them. */
+export function moodsFor(categories: MenuCategory[]): Mood[] {
+  return (Object.keys(MOODS) as Mood[]).filter((mood) =>
+    categories.some(({ course, products }) => course === SHARES[mood][0]!.course && products.some((item) => isReadyFor(mood, item))),
+  );
+}
+
 /** A small seeded generator, so the same number always sets the same table. */
 function randomFrom(seed: number): () => number {
   let state = seed;
@@ -63,10 +73,10 @@ function randomFrom(seed: number): () => number {
  */
 export function planTable(categories: MenuCategory[], { guests, mood, seed }: { guests: number; mood: Mood; seed: number }): PlannedDish[] {
   const random = randomFrom(seed);
-  const available = categories.flatMap(({ course, products }) => products.filter((item) => item.isOrderable).map((item) => ({ item, course })));
+  const available = categories.flatMap(({ course, products }) => products.filter((item) => isReadyFor(mood, item)).map((item) => ({ item, course })));
 
   return SHARES[mood].flatMap(({ course, perGuest, variety }) => {
-    const ofCourse = available.filter((dish) => dish.course === course && (mood === 'feast' || dish.item.leadHours === 0));
+    const ofCourse = available.filter((dish) => dish.course === course);
     const shuffled = ofCourse
       .map((dish) => ({ dish, rank: random() - (mood === 'feast' ? dish.item.serves : 0) }))
       .toSorted((a, b) => a.rank - b.rank)

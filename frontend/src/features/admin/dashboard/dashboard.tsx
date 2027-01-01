@@ -118,7 +118,7 @@ function Performance({ data: { current, previous, daily, range } }: { data: Over
       <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
         <div>
           <p className="text-ink-2">مبيعات الطلبات المكتملة</p>
-          <p className="text-[clamp(2rem,10.5vw,3rem)] leading-tight font-semibold md:text-[3.5rem]">{money(current.revenue)}</p>
+          <p className="mb-1.5 text-[clamp(2rem,10.5vw,3rem)] leading-tight font-semibold md:text-[3.5rem]">{money(current.revenue)}</p>
           <Change current={current.revenue} previous={previous.revenue} days={range.days} />
         </div>
         <dl className="flex flex-wrap gap-x-7 gap-y-4">

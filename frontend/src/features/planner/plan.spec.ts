@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Course, MenuCategory, MenuItem } from '@/lib/api/types';
-import { planTable, type Mood } from './plan';
+import { moodsFor, planTable, type Mood } from './plan';
 
 const dish = (id: string, serves: number, more: Partial<MenuItem> = {}) =>
   ({ id, name: id, serves, leadHours: 0, isOrderable: true, optionGroups: [], price: 1000, finalPrice: 1000, ...more }) as MenuItem;
@@ -16,6 +16,15 @@ const menu = [
 
 const portions = (guests: number, mood: Mood, course: Course, seed = 7) =>
   planTable(menu, { guests, mood, seed }).filter((d) => d.course === course).reduce((sum, d) => sum + d.item.serves * d.quantity, 0);
+
+describe('moodsFor', () => {
+  it('offers only what the menu can serve today', () => {
+    expect(moodsFor(menu)).toEqual(['homely', 'light', 'sweet', 'feast']);
+    expect(moodsFor([category('dessert', dish('kunafa', 3)), category('side', dish('bread', 2, { isOrderable: false }))])).toEqual(['sweet']);
+    expect(moodsFor([category('main', dish('tray', 8, { leadHours: 12 }))])).toEqual(['feast']);
+    expect(moodsFor([])).toEqual([]);
+  });
+});
 
 describe('planTable', () => {
   it('feeds everyone without piling up', () => {

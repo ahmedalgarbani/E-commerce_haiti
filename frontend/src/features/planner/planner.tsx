@@ -12,15 +12,21 @@ import { useTray } from '@/features/tray/tray-store';
 import { cx } from '@/lib/cx';
 import { PEOPLE, plural } from '@/lib/format';
 import type { MenuCategory } from '@/lib/api/types';
-import { MOODS, planTable, type Mood } from './plan';
+import { MOODS, moodsFor, planTable, type Mood } from './plan';
 
 const MAX_GUESTS = 30;
 
 export function Planner({ categories }: { categories: MenuCategory[] }) {
+  const moods = useMemo(() => moodsFor(categories), [categories]);
+  return moods.length > 0 && <TableSetter categories={categories} moods={moods} />;
+}
+
+function TableSetter({ categories, moods }: { categories: MenuCategory[]; moods: Mood[] }) {
   const { currency } = useShop().general;
   const { add, open } = useTray();
   const [guests, setGuests] = useState(4);
-  const [mood, setMood] = useState<Mood>('homely');
+  const [wanted, setWanted] = useState(moods[0]!);
+  const mood = moods.includes(wanted) ? wanted : moods[0]!;
   const [seed, setSeed] = useState(11);
   const tray = useRef<HTMLDivElement>(null);
 
@@ -55,12 +61,12 @@ export function Planner({ categories }: { categories: MenuCategory[] }) {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="نوع الجلسة">
-            {(Object.keys(MOODS) as Mood[]).map((name) => (
+            {moods.map((name) => (
               <button
                 key={name}
                 type="button"
                 aria-pressed={mood === name}
-                onClick={() => setMood(name)}
+                onClick={() => setWanted(name)}
                 className={cx('min-h-12 rounded-2xl px-5 font-semibold transition active:scale-95', mood === name ? 'bg-tone text-on-tone' : 'bg-raised hover:text-tone-text')}
               >
                 {MOODS[name].label}
@@ -79,7 +85,7 @@ export function Planner({ categories }: { categories: MenuCategory[] }) {
           </ul>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Button size="lg" onClick={takeAll} disabled={lines.length === 0}>
+            <Button size="lg" onClick={takeAll}>
               خذ السفرة كلها
               <Money amount={estimate(lines)} currency={currency} />
             </Button>
