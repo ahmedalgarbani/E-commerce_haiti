@@ -4,7 +4,7 @@ import { ITEMS, money, plural, timeLeft, wallClock } from './format';
 describe('plural', () => {
   it('follows Arabic counting', () => {
     expect([1, 2, 3, 10, 11, 100, 103].map((n) => plural(n, ITEMS))).toEqual([
-      'صنف واحد', 'صنفان', '3 أصناف', '10 أصناف', '11 صنفًا', '100 صنفًا', '103 أصناف',
+      'صنف واحد', 'صنفين', '3 أصناف', '10 أصناف', '11 صنفًا', '100 صنفًا', '103 أصناف',
     ]);
   });
 });
@@ -19,7 +19,7 @@ describe('money', () => {
 describe('time', () => {
   it('says the two largest units that are left', () => {
     const now = Date.parse('2027-01-01T00:00:00Z');
-    expect(timeLeft('2027-01-03T05:30:00Z', now)).toBe('يومان و5 ساعات');
+    expect(timeLeft('2027-01-03T05:30:00Z', now)).toBe('يومين و5 ساعات');
     expect(timeLeft('2027-01-01T01:20:00Z', now)).toBe('ساعة و20 دقيقة');
     expect(timeLeft('2026-12-31T00:00:00Z', now)).toBeNull();
   });

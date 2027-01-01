@@ -58,7 +58,7 @@ export function ProductCard({ item, course, tone, currency, isUrgent }: Props) {
         )}
       </div>
 
-      <h3 className="mt-5 pe-14 text-xl leading-tight">
+      <h3 className="mt-5 text-xl leading-tight">
         <Link href={`/menu/${item.slug}`} className="after:absolute after:inset-0 after:content-['']">
           {item.name}
         </Link>

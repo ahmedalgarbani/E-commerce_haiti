@@ -52,12 +52,13 @@ function arch(inner: number, outer: number, from: number, to: number, gap = 0): 
   return `M${at(inner, from + gap)}L${at(shoulder, from + gap)}A${width} ${width} 0 0 0 ${at(shoulder, to - gap)}L${at(inner, to - gap)}A${inner} ${inner} 0 0 1 ${at(inner, from + gap)}Z`;
 }
 
-const wedge = (inner: number, outer: number, from: number, to: number) =>
+/** A slice of a ring, between two angles counted from the right. */
+export const wedge = (inner: number, outer: number, from: number, to: number) =>
   `M${at(inner, from)}L${at(outer, from)}A${outer} ${outer} 0 0 0 ${at(outer, to)}L${at(inner, to)}A${inner} ${inner} 0 0 1 ${at(inner, from)}Z`;
 
 const kite = (...corners: [radius: number, degrees: number][]) => `M${corners.map(([r, a]) => at(r, a)).join('L')}Z`;
 
-const halfDisc = (radius: number) => `M${at(radius, 0)}A${radius} ${radius} 0 0 0 ${at(radius, 180)}Z`;
+export const halfDisc = (radius: number) => `M${at(radius, 0)}A${radius} ${radius} 0 0 0 ${at(radius, 180)}Z`;
 
 function disc(radius: number, degrees: number, size: number): string {
   const [x, y] = at(radius, degrees).split(' ').map(Number) as [number, number];

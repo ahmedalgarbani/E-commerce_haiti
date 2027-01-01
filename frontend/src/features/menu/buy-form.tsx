@@ -43,7 +43,7 @@ export function BuyForm({ item, course, scope, onAdded }: Props) {
 
   return (
     <form
-      className="grid gap-6"
+      className="grid grid-cols-1 gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -51,10 +51,10 @@ export function BuyForm({ item, course, scope, onAdded }: Props) {
     >
       <OptionGroups groups={item.optionGroups} chosen={chosen} onChange={setChosen} scope={scope} />
       <TextField label="ملاحظة للمطبخ" isOptional value={note} onChange={(event) => setNote(event.target.value)} maxLength={200} placeholder="مثال: بدون بصل، زيادة بسباس" />
-      <div className="sticky bottom-0 z-10 -mx-5 flex items-center gap-3 bg-[linear-gradient(transparent,var(--raised)_18%)] px-5 pt-5 pb-5 md:static md:m-0 md:bg-none md:p-0">
+      <div className="sticky bottom-(--bar-height,0px) z-10 -mx-4 flex items-center gap-3 bg-[linear-gradient(transparent,var(--sheet-surface,var(--raised))_18%)] px-4 pt-5 pb-5 md:static md:m-0 md:bg-none md:p-0">
         <Stepper value={quantity} onChange={setQuantity} max={item.remaining ?? 99} label="الكمية" />
         <Button ref={button} type="submit" size="lg" className="min-w-0 flex-1">
-          <span className="truncate">أضف إلى سفرتك</span>
+          <span className="truncate">أضف<span className="max-[25rem]:sr-only"> إلى سفرتك</span></span>
           <Money amount={price.final * quantity} currency={currency} />
         </Button>
       </div>

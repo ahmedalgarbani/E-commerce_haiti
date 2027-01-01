@@ -13,15 +13,18 @@ interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Lets the request finish after the visitor has left the page. */
+  keepalive?: boolean;
 }
 
-export async function api<T = void>(path: string, { method = 'GET', body, signal }: Options = {}): Promise<T> {
+export async function api<T = void>(path: string, { method = 'GET', body, signal, keepalive }: Options = {}): Promise<T> {
   const isForm = body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       signal,
+      keepalive,
       headers: body === undefined || isForm ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });

@@ -164,6 +164,7 @@
   }
   body {
     min-height: 100dvh;
+    background: var(--wall);
     line-height: 1.7;
     text-rendering: optimizeLegibility;
     overflow-x: clip;
@@ -252,6 +253,7 @@
   }
   .window-frame {
     position: relative;
+    z-index: 1;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -287,7 +289,7 @@
   .window-dish {
     position: absolute;
     z-index: 1;
-    inset: 8% -7% 1%;
+    inset: 7% -7% -4%;
     display: grid;
     grid-template: 100% / 100%;
     place-items: end center;
@@ -311,8 +313,8 @@
   }
   .window-sill {
     position: relative;
-    height: 13px;
-    margin-inline: -9px;
+    height: calc(var(--frame) * 1.45);
+    margin-inline: calc(var(--frame) * -1);
     border-radius: 3px;
     background: linear-gradient(var(--gypsum), color-mix(in oklab, var(--gypsum), var(--gypsum-shade) 55%));
     box-shadow:
@@ -344,11 +346,13 @@
     right: 0;
     transform-origin: 100% 50%;
     transform: rotateY(-101deg);
+    transition: transform 1100ms var(--ease-soft);
   }
   .shutter-left {
     left: 0;
     transform-origin: 0% 50%;
     transform: rotateY(101deg);
+    transition: transform 1100ms var(--ease-soft);
   }
   .shutters-closed .shutter-right,
   .shutters-closed .shutter-left {
@@ -397,23 +401,19 @@
 
   /* Baked brick, only there at night when the house is seen from the street. */
   .bricks {
-    background-image: none;
+    position: relative;
+    isolation: isolate;
   }
-  [data-theme='dark'] .bricks {
-    --joint: color-mix(in oklab, var(--line), transparent 62%);
-    background-image:
-      linear-gradient(var(--joint) 1px, transparent 1px), linear-gradient(90deg, var(--joint) 1px, transparent 1px),
-      linear-gradient(90deg, var(--joint) 1px, transparent 1px);
-    background-size:
-      100% 18px,
-      56px 36px,
-      56px 36px;
-    background-position:
-      0 0,
-      0 0,
-      28px 18px;
-    background-repeat: repeat, repeat, repeat;
-    mask-image: none;
+  [data-theme='dark'] .bricks::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklab, var(--line), transparent 45%);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40' fill='none' stroke='%23000'%3E%3Cpath d='M0 .5h60M0 20.500h60M15.500 0v20M45.500 20v20'/%3E%3C/svg%3E") 50% 0 / 60px 40px,
+      linear-gradient(#000 55%, transparent);
+    mask-composite: intersect;
   }
 
   .site-header {
@@ -433,6 +433,8 @@
   html:has(dialog[open]) {
     overflow: hidden;
     scrollbar-gutter: stable;
+    /* Only the empty scrollbar strip shows this; the backdrop cannot cover it. */
+    background: color-mix(in srgb, var(--wall), rgb(18 9 12) 55%);
   }
   .sheet {
     --away: translateY(100%);
@@ -552,6 +554,133 @@
       radial-gradient(80% 90% at 0% 100%, color-mix(in oklab, var(--tone-deep), transparent 20%), transparent 75%);
   }
 
+  /* The menu's own house: one floor for each category. */
+  .tower {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-radius: 3px 3px 0 0;
+    background: var(--street);
+    color: var(--on-street);
+    box-shadow: 0 30px 40px -30px rgb(20 10 12 / 0.7);
+  }
+  .tower::before {
+    content: '';
+    position: absolute;
+    inset: -11px 0 auto;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, var(--street) 0 7.69%, transparent 0 15.385%);
+  }
+  .tower-floor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 4.1rem;
+    padding: 0.5rem 1.1rem;
+    border-bottom: 3px dashed color-mix(in oklab, var(--on-street), transparent 55%);
+    font-weight: 600;
+    transition: background-color 300ms;
+  }
+  .tower-floor:hover {
+    background: color-mix(in oklab, var(--on-street), transparent 92%);
+  }
+  .tower-window {
+    width: 15px;
+    height: 24px;
+    border: 2px solid color-mix(in oklab, var(--on-street), transparent 25%);
+    border-radius: 99px 99px 0 0;
+    background: rgb(0 0 0 / 0.3);
+    transition:
+      background-color 260ms,
+      box-shadow 260ms,
+      border-color 260ms;
+  }
+  .tower-window:nth-child(2) { transition-delay: 110ms; }
+  .tower-window:nth-child(3) { transition-delay: 220ms; }
+  .is-lit .tower-window {
+    border-color: var(--on-street);
+    background: color-mix(in oklab, var(--tone), white 12%);
+    box-shadow: 0 0 16px 1px color-mix(in oklab, var(--tone), white 20%);
+  }
+  .tower-door {
+    display: block;
+    width: 34px;
+    height: 46px;
+    margin: 18px auto 0;
+    border: 3px solid color-mix(in oklab, var(--on-street), transparent 25%);
+    border-bottom: 0;
+    border-radius: 99px 99px 0 0;
+    background: rgb(0 0 0 / 0.35);
+  }
+
+  /* One window for each step of an order. */
+  .order-window .window {
+    --frame: clamp(4px, 0.9vw, 9px);
+  }
+  .order-window .window-frame,
+  .order-window .qamariya {
+    transition: filter 900ms var(--ease-soft), box-shadow 900ms var(--ease-soft);
+  }
+  .order-window.is-dark .qamariya {
+    filter: grayscale(0.9) opacity(0.6);
+  }
+  .order-window.is-dark .shutter {
+    filter: grayscale(0.72) brightness(1.25);
+  }
+  [data-theme='dark'] .order-window.is-dark .window-frame {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--gypsum), white 12%);
+    filter: brightness(0.7);
+  }
+
+  .whatsapp-button {
+    display: inline-flex;
+    min-height: 3.75rem;
+    align-items: center;
+    gap: 0.7rem;
+    border-radius: 1.1rem;
+    padding-inline: 1.9rem;
+    background: #128c4b;
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 16px 26px -14px #128c4b;
+    transition: background-color 200ms, translate 200ms;
+  }
+  .whatsapp-button:hover {
+    background: #0e7a40;
+  }
+  .whatsapp-button:active {
+    translate: 0 1px;
+  }
+
+  /* Coloured glass floating in the broth. */
+  .glass-piece {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      0 0 0 2.5px var(--gypsum),
+      0 7px 12px -3px rgb(40 15 0 / 0.55);
+  }
+  .steam {
+    position: absolute;
+    inset: -14% 24% auto;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 9;
+    stroke-linecap: round;
+    filter: blur(6px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  [data-theme='light'] .steam {
+    stroke: #d9d3cc;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
   .link {
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
@@ -578,6 +707,21 @@
 @keyframes arrive {
   from { opacity: 0; transform: translateY(18%) scale(0.86) rotate(-7deg); }
 }
+@keyframes drop-in {
+  from { opacity: 0; translate: 0 -190px; scale: 1.5; rotate: -25deg; }
+  62% { opacity: 1; translate: 0 5px; scale: 0.86; rotate: 4deg; }
+}
+@keyframes bob {
+  50% { translate: 0 -3px; rotate: 1.2deg; }
+}
+@keyframes glow {
+  50% { filter: drop-shadow(0 0 18px color-mix(in oklab, var(--tone), white 15%)); }
+}
+@keyframes steam {
+  from { stroke-dasharray: 0 150; stroke-dashoffset: 0; opacity: 0; }
+  40% { opacity: 1; }
+  to { stroke-dasharray: 90 150; stroke-dashoffset: -150; opacity: 0; }
+}
 @keyframes set-down {
   from { opacity: 0; translate: 0 -46px; scale: 1.35; rotate: -14deg; }
 }
@@ -593,6 +737,14 @@
   .opens .shutter-right { animation: swing-right 1100ms var(--ease-soft) calc(var(--i, 0) * 130ms + 250ms) backwards; }
   .opens .shutter-left { animation: swing-left 1100ms var(--ease-soft) calc(var(--i, 0) * 130ms + 250ms) backwards; }
   .opens .window-dish { animation: arrive 900ms var(--ease-spring) calc(var(--i, 0) * 130ms + 620ms) backwards; }
+  .drops-in { animation: drop-in 620ms var(--ease-soft); }
+  .drops-in > * { animation: bob 4s ease-in-out infinite; }
+  .drops-in:nth-child(2n) > * { animation-delay: -1.3s; }
+  .drops-in:nth-child(3n) > * { animation-delay: -2.6s; }
+  .order-window.is-here .window { animation: glow 2.6s ease-in-out infinite; }
+  .steam path { animation: steam 5.5s ease-in infinite; }
+  .steam path:nth-child(2) { animation-delay: -1.9s; }
+  .steam path:nth-child(3) { animation-delay: -3.7s; }
   .sets-down .plate { animation: set-down 560ms var(--ease-spring) backwards; }
   .sets-down .plate:nth-of-type(2n) { animation-delay: 70ms; }
   .sets-down .plate:nth-of-type(3n) { animation-delay: 150ms; }

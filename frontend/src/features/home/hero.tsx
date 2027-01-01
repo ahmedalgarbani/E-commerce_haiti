@@ -5,7 +5,7 @@ import type { MenuCategory, Storefront } from '@/lib/api/types';
 import { patternAt, toneAt } from '@/lib/tones';
 import { OpenNow } from './open-now';
 
-const YOUR_DISH = '/samples/cut-your-dish/1200.webp';
+const YOUR_DISH = '/art/cut-your-dish/1200.webp';
 const MAX_WINDOWS = 4;
 
 interface Door {
@@ -31,7 +31,7 @@ export function Hero({ shop, categories }: { shop: Storefront; categories: MenuC
   ];
 
   return (
-    <section className="bricks relative overflow-x-clip pt-8 md:pt-14">
+    <section className="bricks overflow-x-clip pt-8 md:pt-14">
       <div className="shell">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div>

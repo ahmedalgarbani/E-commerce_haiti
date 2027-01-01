@@ -10,7 +10,7 @@ export function YourDish() {
   return (
     <section className="shell mt-24 md:mt-36" aria-labelledby="your-dish-title" data-tone="accent">
       <div className="grid items-center gap-8 md:grid-cols-[1fr_1.15fr] md:gap-14">
-        <Picture src="/samples/cut-your-dish/1200.webp" alt="" sizes="(min-width: 48rem) 34rem, 80vw" className="mx-auto w-4/5 max-w-md md:w-full" />
+        <Picture src="/art/cut-your-dish/1200.webp" alt="" sizes="(min-width: 48rem) 34rem, 80vw" className="mx-auto w-4/5 max-w-md md:w-full" />
         <div>
           <h2 id="your-dish-title" className="text-4xl leading-tight md:text-[3.4rem]">ما لقيت طبقك؟ اطلب على كيفك</h2>
           <p className="mt-4 max-w-lg text-lg text-ink-2">اكتب اسمه ومكوناته وكم شخص يأكل منه. نقرأ طلبك ونرد عليك بالسعر في الواتساب.</p>

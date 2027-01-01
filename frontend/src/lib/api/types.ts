@@ -113,7 +113,7 @@ export interface MenuItem {
   finalPrice: number;
   offer: { title: string; kind: 'percent' | 'amount' | 'free_delivery'; value: number; endsAt: string | null } | null;
   images: string[];
-  prepMinutes: number;
+  prepMinutes: number | null;
   leadHours: number;
   serves: number;
   spiceLevel: number;

@@ -2,8 +2,7 @@
 
 import { ArrowLeft, Plus, Truck, UsersThree, WarningCircle } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
-import { useEffect } from 'react';
-import { Money } from '@/components/money';
+import { TotalRow } from '@/components/bill-row';
 import { Picture } from '@/components/picture';
 import { ButtonLink } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -11,6 +10,7 @@ import { Stepper } from '@/components/ui/stepper';
 import { useMoney, useShop } from '@/features/shop/shop-context';
 import type { QuotedLine } from '@/lib/api/types';
 import { PEOPLE, plural } from '@/lib/format';
+import { useStored } from '@/lib/use-stored';
 import { defaultChoices, estimate, peopleFed, toLine, type TrayLine } from './tray';
 import { TrayPlates } from './tray-plates';
 import { useTray } from './tray-store';
@@ -20,7 +20,7 @@ import { WovenTray } from './woven-tray';
 export function TrayDrawer() {
   const { lines, isOpen, close } = useTray();
 
-  useEffect(() => void useTray.persist.rehydrate(), []);
+  useStored(useTray.persist);
 
   return (
     <Sheet isOpen={isOpen} onClose={close} title="سفرتك" place="side">
@@ -81,10 +81,9 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
       <footer className="border-t border-line bg-raised p-5 pt-4">
         <FreeDelivery subtotal={quote ? quote.subtotal - quote.itemDiscount : estimate(lines)} />
         {problem && <p className="mb-3 font-medium text-bad">{problem}</p>}
-        <div className="mb-3 flex items-baseline justify-between">
-          <span className="text-ink-2">{quote?.hasUnpricedItems ? 'الإجمالي دون الصنف الخاص' : 'الإجمالي'}</span>
-          <Money amount={total} currency={currency} className="text-2xl" />
-        </div>
+        <dl className="mb-3">
+          <TotalRow total={total} hasUnpriced={lines.some((line) => line.kind === 'custom')} currency={currency} />
+        </dl>
         <ButtonLink
           href="/checkout"
           size="lg"
