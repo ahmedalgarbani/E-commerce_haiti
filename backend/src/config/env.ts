@@ -5,7 +5,7 @@ const schema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   /** Public address of the storefront, used in tracking links and WhatsApp messages. */
-  PUBLIC_URL: z.string().url().default('http://localhost:3000'),
+  PUBLIC_URL: z.string().url().default('http://localhost:3000').transform((url) => url.replace(/\/+$/, '')),
   /** Address this service uses to reach the storefront, to refresh its cached pages. */
   WEB_INTERNAL_URL: z.string().url().default('http://localhost:3000'),
   REVALIDATE_SECRET: z.string().min(1).default('local-development-only'),

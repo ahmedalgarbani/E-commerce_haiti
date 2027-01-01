@@ -33,7 +33,21 @@ export interface Pulse {
 
 // ---- orders
 
-export interface OrderBase {
+/** The money side of an order. */
+export interface Bill {
+  subtotal: number;
+  itemDiscount: number;
+  orderDiscount: number;
+  deliveryFee: number;
+  deliveryDiscount: number;
+  /** Agreed by hand: below zero is a discount, above it an extra. */
+  adjustment: number;
+  total: number;
+  hasUnpricedItems: boolean;
+  appliedOffers: { id: string; title: string; amount: number }[];
+}
+
+export interface OrderBase extends Bill {
   id: string;
   number: number;
   trackingToken: string;
@@ -49,17 +63,8 @@ export interface OrderBase {
   tableNumber: string | null;
   scheduledFor: string | null;
   note: string;
-  subtotal: number;
-  itemDiscount: number;
-  orderDiscount: number;
-  deliveryFee: number;
-  deliveryDiscount: number;
-  adjustment: number;
   adjustmentNote: string;
-  total: number;
   couponCode: string | null;
-  appliedOffers: { id: string; title: string; amount: number }[];
-  hasUnpricedItems: boolean;
   paymentStatus: PaymentStatus;
   paymentMethod: string;
   paidAmount: number;

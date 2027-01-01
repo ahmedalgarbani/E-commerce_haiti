@@ -18,7 +18,7 @@ export const PRODUCT_MOVES: Record<ProductMovementType, { label: string; icon: I
 export const ORDER_MOVES: Record<OrderMovement['type'], string> = {
   status: 'تغيّر الحالة',
   payment: 'الدفع',
-  pricing: 'تعديل السعر',
+  pricing: 'تعديل الطلب',
   whatsapp: 'فتح الواتساب',
   note: 'ملاحظات',
 };

@@ -84,6 +84,8 @@ export const pricingInput = z.object({
   adjustment: z.number().min(-99_999_999).max(99_999_999).optional(),
   adjustmentNote: textChange('سبب التعديل', 200),
   customPrices: z.array(z.object({ itemId: uuid, unitPrice: price('سعر الصنف الخاص').nullable() })).max(60).default([]),
+  /** Zero takes the item off the order. */
+  quantities: z.array(z.object({ itemId: uuid, quantity: whole('الكمية', 0, 99) })).max(60).default([]),
 });
 
 export const paymentInput = z.object({

@@ -1,6 +1,6 @@
 import { formatMoney, type Currency } from '../../../common/money.js';
 import type { ChosenOption, CustomDish } from '../../../database/schema/orders.js';
-import { TYPE_LABELS, type OrderType } from './order-status.js';
+import { TYPE_LABELS, type OrderStatus, type OrderType } from './order-status.js';
 
 export interface MessageItem {
   name: string;
@@ -114,9 +114,41 @@ function describeItem(item: MessageItem, money: (amount: number) => string, deta
     const { ingredients, details, servings, budget } = item.custom;
     if (ingredients.length > 0) lines.push(`   المكونات: ${ingredients.join('، ')}`);
     if (details) lines.push(`   التفاصيل: ${details}`);
-    lines.push(`   يكفي: ${servings} أشخاص`);
+    lines.push(`   عدد الأشخاص: ${servings}`);
     if (budget !== null) lines.push(`   الميزانية: ${money(budget)}`);
   }
   if (item.note) lines.push(`   ملاحظة: ${item.note}`);
   return lines;
+}
+
+/** How staff open a chat with the customer at each step. */
+const TO_CUSTOMER: Record<OrderStatus, string> = {
+  pending: 'وصلنا طلبك ونريد تأكيده معك.',
+  confirmed: 'تم تأكيد طلبك.',
+  preparing: 'طلبك الآن قيد التحضير.',
+  ready: 'طلبك جاهز.',
+  out_for_delivery: 'طلبك في الطريق إليك.',
+  completed: 'شكرًا لطلبك، ونتمنى أن يكون أعجبك.',
+  cancelled: 'تم إلغاء طلبك.',
+  abandoned: 'لاحظنا أن طلبك لم يكتمل، هل ما زلت ترغب به؟',
+};
+
+export interface CustomerMessage {
+  restaurant: string;
+  orderNumber: number;
+  customerName: string;
+  customerPhone: string;
+  status: OrderStatus;
+  total: number;
+  hasUnpricedItems: boolean;
+  currency: Currency;
+  trackingUrl: string;
+}
+
+/** The chat staff open: where the order stands, what it comes to after any change, and a link to all of it. */
+export function customerWhatsappLink(order: CustomerMessage): string {
+  const lines = [`مرحبًا ${order.customerName}، معك مطعم ${order.restaurant}.`, TO_CUSTOMER[order.status], '', `رقم الطلب: ${order.orderNumber}`];
+  if (!order.hasUnpricedItems && order.status !== 'cancelled') lines.push(`الإجمالي: ${formatMoney(order.total, order.currency)}`);
+  lines.push(`تفاصيل طلبك: ${order.trackingUrl}`);
+  return whatsappLink(order.customerPhone, lines.join('\n'));
 }

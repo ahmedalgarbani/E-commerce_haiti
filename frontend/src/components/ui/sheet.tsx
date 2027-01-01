@@ -22,7 +22,12 @@ export function Sheet({ isOpen, onClose, title, place = 'center', className, chi
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (isOpen && !element.open) element.showModal();
+    if (isOpen && !element.open) {
+      // The page stops scrolling behind a dialog. Where its scroll bar took up room, that room stays, or the page would jump.
+      const page = document.documentElement;
+      page.toggleAttribute('data-had-scroll-bar', window.innerWidth > page.clientWidth);
+      element.showModal();
+    }
     if (!isOpen && element.open) element.close();
   }, [isOpen]);
 

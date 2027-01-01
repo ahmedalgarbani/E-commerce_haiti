@@ -20,7 +20,9 @@ export function PaymentCard({ order }: { order: OrderDetail }) {
   const { money } = useFormats();
   const mayRecord = useCan('orders.pricing');
   const [isOpen, setIsOpen] = useState(false);
+  // The total may change after it was paid, when something is added to the order or taken off it.
   const left = order.total - order.paidAmount;
+  const isSettling = order.paidAmount > 0 && order.paymentStatus !== 'refunded';
   return (
     <section aria-label="الدفع" className="panel p-5 md:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -29,7 +31,8 @@ export function PaymentCard({ order }: { order: OrderDetail }) {
       </div>
       <dl className="mt-3 grid gap-1.5">
         {order.paidAmount > 0 && <Line label="استلمنا">{money(order.paidAmount)}</Line>}
-        {order.paymentStatus === 'partial' && <Line label="باقي">{money(left)}</Line>}
+        {isSettling && left > 0 && <Line label="باقي">{money(left)}</Line>}
+        {isSettling && left < 0 && <Line label="نُعيد للعميل">{money(-left)}</Line>}
         {order.paymentMethod && <Line label="الطريقة">{order.paymentMethod}</Line>}
       </dl>
       {order.paymentStatus === 'unpaid' && !isOpen && <p className="mt-2 text-ink-2">اتفق مع العميل في الواتساب، وسجّل المبلغ هنا حين يصلك.</p>}

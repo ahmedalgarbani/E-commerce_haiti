@@ -37,7 +37,7 @@ export function PrintTicket({ order }: { order: OrderDetail }) {
         <span>الإجمالي</span>
         <span>{order.hasUnpricedItems ? 'لم يحدد' : money(order.total)}</span>
       </p>
-      <p>{PAYMENT[order.paymentStatus].label}{order.paymentMethod && `، ${order.paymentMethod}`}{order.paymentStatus === 'partial' && `، باقي ${money(order.total - order.paidAmount)}`}</p>
+      <p>{PAYMENT[order.paymentStatus].label}{order.paymentMethod && `، ${order.paymentMethod}`}{order.paidAmount > 0 && order.total > order.paidAmount && `، باقي ${money(order.total - order.paidAmount)}`}</p>
     </div>,
     document.body,
   );

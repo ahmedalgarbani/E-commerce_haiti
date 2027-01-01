@@ -14,6 +14,9 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   abandoned: 'لم يكتمل',
 };
 
+/** Orders someone still has to act on. */
+export const OPEN_STATUSES: readonly OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
+
 export const TYPE_LABELS: Record<OrderType, string> = {
   delivery: 'توصيل',
   pickup: 'استلام من المطعم',

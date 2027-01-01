@@ -27,6 +27,7 @@ import { OffersController } from './features/offers/offers.controller.js';
 import { OffersService } from './features/offers/offers.service.js';
 import { BasketService } from './features/orders/basket.service.js';
 import { CheckoutService } from './features/orders/checkout.service.js';
+import { CustomRequestsService } from './features/orders/custom-requests.service.js';
 import { CheckoutController, OrdersAdminController } from './features/orders/orders.controller.js';
 import { OrdersService } from './features/orders/orders.service.js';
 import { ReviewsController } from './features/reviews/reviews.controller.js';
@@ -77,6 +78,7 @@ import { HealthController } from './health.controller.js';
     OffersService,
     BasketService,
     CheckoutService,
+    CustomRequestsService,
     OrdersService,
     EventsService,
     ReviewsService,

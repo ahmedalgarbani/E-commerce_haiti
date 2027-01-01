@@ -1,18 +1,19 @@
 import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
-import { and, asc, count, desc, eq, ilike, inArray, isNull, lt, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, lt, or, type SQL } from 'drizzle-orm';
 import { SYSTEM_ACTOR, type Actor } from '../../common/actor.js';
 import type { Page } from '../../common/fields.js';
-import { formatMoney, roundMoney } from '../../common/money.js';
-import { InjectDb, type Database, type Transaction } from '../../database/database.module.js';
-import { orderItems, orderMovements, orders } from '../../database/schema/index.js';
-import { CatalogService } from '../catalog/catalog.service.js';
+import { formatMoney, type Currency } from '../../common/money.js';
+import { withinDays } from '../../common/time.js';
+import { InjectDb, type Database, type Executor, type Transaction } from '../../database/database.module.js';
+import { orderItems, orderMovements, orders, products } from '../../database/schema/index.js';
 import { Ledger } from '../movements/ledger.js';
 import { OffersService } from '../offers/offers.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { canMove, isCommitted, nextStatuses, previousStatus, STATUS_LABELS, type OrderStatus } from './domain/order-status.js';
-import { whatsappLink } from './domain/whatsapp-message.js';
-import { withinDays } from '../../common/time.js';
+import { canMove, isCommitted, nextStatuses, OPEN_STATUSES, previousStatus, STATUS_LABELS, type OrderStatus } from './domain/order-status.js';
+import { reviseOrder, type Bill, type SavedLine } from './domain/revision.js';
+import { customerWhatsappLink } from './domain/whatsapp-message.js';
 import type { OrderQuery, PaymentInput, PricingUpdate, StatusInput } from './orders.schema.js';
+import { trackingUrl } from './tracking-url.js';
 
 type Order = typeof orders.$inferSelect;
 type OrderItem = typeof orderItems.$inferSelect;
@@ -27,25 +28,19 @@ interface Steps {
 
 const stepsOf = ({ status, type }: Order): Steps => ({ nextStatuses: nextStatuses(status, type), previousStatus: previousStatus(status, type) });
 
-const OPEN_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'out_for_delivery'];
+/** What a confirmed order keeps for itself: items out of stock and uses of its offers. */
+interface Held {
+  lines: { productId: string | null; quantity: number }[];
+  offers: { id: string }[];
+}
+
+const NOTHING: Held = { lines: [], offers: [] };
 
 const PAYMENT_LABELS: Record<Order['paymentStatus'], string> = {
   unpaid: 'غير مدفوع',
   partial: 'مدفوع جزئيًا',
   paid: 'مدفوع',
   refunded: 'مُعاد',
-};
-
-/** What the WhatsApp button offers to send the customer at each step. */
-const CUSTOMER_MESSAGES: Record<OrderStatus, string> = {
-  pending: 'وصلنا طلبك ونريد تأكيده معك',
-  confirmed: 'تم تأكيد طلبك',
-  preparing: 'طلبك الآن قيد التحضير',
-  ready: 'طلبك جاهز',
-  out_for_delivery: 'طلبك في الطريق إليك',
-  completed: 'شكرًا لطلبك، ونتمنى أن يكون أعجبك',
-  cancelled: 'تم إلغاء طلبك',
-  abandoned: 'لاحظنا أن طلبك لم يكتمل، هل ما زلت ترغب به؟',
 };
 
 /** The restaurant's side of an order. */
@@ -56,16 +51,15 @@ export class OrdersService {
     private readonly ledger: Ledger,
     private readonly offers: OffersService,
     private readonly settings: SettingsService,
-    private readonly catalog: CatalogService,
   ) {}
 
   async list(query: OrderQuery): Promise<Page<OrderRow>> {
-    const { timeZone, name } = await this.settings.get('general');
+    const general = await this.settings.get('general');
     const where = and(
-      query.status === 'open' ? inArray(orders.status, OPEN_STATUSES) : query.status ? eq(orders.status, query.status) : undefined,
+      query.status === 'open' ? inArray(orders.status, [...OPEN_STATUSES]) : query.status ? eq(orders.status, query.status) : undefined,
       query.type ? eq(orders.type, query.type) : undefined,
       query.payment ? eq(orders.paymentStatus, query.payment) : undefined,
-      withinDays(orders.createdAt, query.from, query.to, timeZone),
+      withinDays(orders.createdAt, query.from, query.to, general.timeZone),
       query.q ? matches(query.q) : undefined,
     );
     const [rows, [found]] = await Promise.all([
@@ -79,7 +73,7 @@ export class OrdersService {
       this.db.select({ total: count() }).from(orders).where(where),
     ]);
     return {
-      rows: rows.map((order) => ({ ...order, ...stepsOf(order), customerWhatsappUrl: messageToCustomer(order, name) })),
+      rows: rows.map((order) => ({ ...order, ...stepsOf(order), customerWhatsappUrl: messageToCustomer(order, general) })),
       total: found?.total ?? 0,
       page: query.page,
       pageSize: query.pageSize,
@@ -100,7 +94,7 @@ export class OrdersService {
       with: { items: { orderBy: asc(orderItems.sortOrder) } },
     });
     if (!order) throw new NotFoundException('الطلب غير موجود');
-    const [movements, { name }] = await Promise.all([
+    const [movements, general] = await Promise.all([
       this.db.select().from(orderMovements).where(eq(orderMovements.orderId, id)).orderBy(asc(orderMovements.createdAt)),
       this.settings.get('general'),
     ]);
@@ -108,7 +102,7 @@ export class OrdersService {
       ...order,
       movements,
       ...stepsOf(order),
-      customerWhatsappUrl: messageToCustomer(order, name),
+      customerWhatsappUrl: messageToCustomer(order, general),
     };
   }
 
@@ -132,49 +126,38 @@ export class OrdersService {
     return this.get(id);
   }
 
+  /** The bill an agreement would lead to, for staff to see before they save it. */
+  async previewPricing(id: string, input: PricingUpdate): Promise<Bill> {
+    const [order] = await this.db.select().from(orders).where(eq(orders.id, id));
+    if (!order) throw new NotFoundException('الطلب غير موجود');
+    return (await this.revise(order, input, this.db)).bill;
+  }
+
+  /** Writes down what was agreed in the chat: quantities, the price of a custom dish, the delivery fee and any difference. */
   async updatePricing(id: string, input: PricingUpdate, actor: Actor) {
     const { currency } = await this.settings.get('general');
     await this.db.transaction(async (tx) => {
       const order = await this.lock(tx, id);
       if (order.status === 'cancelled' || order.status === 'abandoned') {
-        throw new ConflictException('لا يمكن تعديل سعر طلب ملغي أو لم يكتمل');
+        throw new ConflictException('لا يمكن تعديل طلب ملغي أو لم يكتمل');
       }
-      const { deliveryFee = order.deliveryFee, adjustment = order.adjustment, adjustmentNote = order.adjustmentNote } = input;
-      const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
-      const prices = new Map(input.customPrices.map((entry) => [entry.itemId, entry.unitPrice]));
-      for (const item of items) {
-        if (item.kind !== 'custom' || !prices.has(item.id)) continue;
-        item.unitPrice = prices.get(item.id) ?? null;
-        await tx.update(orderItems).set({ unitPrice: item.unitPrice }).where(eq(orderItems.id, item.id));
+      const { before, after, bill } = await this.revise(order, input, tx);
+      if (after.length === 0) throw new UnprocessableEntityException('أبقِ صنفًا واحدًا على الأقل، أو ألغِ الطلب');
+      if (bill.total < 0) throw new UnprocessableEntityException('الخصم أكبر من قيمة الطلب');
+
+      const dropped = before.filter(({ id: itemId }) => !after.some((line) => line.id === itemId));
+      if (dropped.length > 0) await tx.delete(orderItems).where(inArray(orderItems.id, dropped.map((line) => line.id)));
+      for (const { id: itemId, unitPrice, quantity, discount } of after) {
+        await tx.update(orderItems).set({ unitPrice, quantity, discount }).where(eq(orderItems.id, itemId));
+      }
+      if (isCommitted(order.status)) {
+        await this.hold(tx, order, { lines: before, offers: order.appliedOffers }, { lines: after, offers: bill.appliedOffers }, actor);
       }
 
-      // A fee agreed by hand replaces both the usual fee and the offer that covered it.
-      const isFeeChanged = deliveryFee !== order.deliveryFee;
-      const deliveryDiscount = isFeeChanged ? 0 : order.deliveryDiscount;
-      const droppedOffers = isFeeChanged ? order.appliedOffers.filter((offer) => offer.isOnDelivery) : [];
-      if (isCommitted(order.status)) await this.offers.countUse(droppedOffers.map(({ id: offerId }) => offerId), -1, tx);
-      const subtotal = roundMoney(items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0), currency.decimals);
-      const total = roundMoney(
-        subtotal - order.itemDiscount - order.orderDiscount + deliveryFee - deliveryDiscount + adjustment,
-        currency.decimals,
-      );
-      if (total < 0) throw new UnprocessableEntityException('الخصم أكبر من قيمة الطلب');
-
-      await tx
-        .update(orders)
-        .set({
-          subtotal,
-          deliveryFee,
-          deliveryDiscount,
-          appliedOffers: order.appliedOffers.filter((offer) => !droppedOffers.includes(offer)),
-          adjustment,
-          adjustmentNote,
-          total,
-          hasUnpricedItems: items.some((item) => item.unitPrice === null),
-        })
-        .where(eq(orders.id, id));
-      const summary = `الإجمالي من ${formatMoney(order.total, currency)} إلى ${formatMoney(total, currency)}`;
-      await this.ledger.orderNoted(id, 'pricing', summary, actor, adjustmentNote, tx);
+      const { adjustmentNote = order.adjustmentNote } = input;
+      await tx.update(orders).set({ ...bill, adjustmentNote }).where(eq(orders.id, id));
+      const summary = [...describeQuantities(before, after), `الإجمالي من ${formatMoney(order.total, currency)} إلى ${formatMoney(bill.total, currency)}`];
+      await this.ledger.orderNoted(id, 'pricing', summary.join('، '), actor, adjustmentNote, tx);
     });
     return this.get(id);
   }
@@ -202,58 +185,6 @@ export class OrdersService {
     return this.get(id);
   }
 
-  /** Dishes customers described themselves, newest first. */
-  async customRequests(onlyUnpriced: boolean) {
-    const rows = await this.db
-      .select({ item: orderItems, order: orders })
-      .from(orderItems)
-      .innerJoin(orders, eq(orders.id, orderItems.orderId))
-      .where(
-        and(
-          eq(orderItems.kind, 'custom'),
-          onlyUnpriced ? and(isNull(orderItems.unitPrice), inArray(orders.status, OPEN_STATUSES)) : undefined,
-        ),
-      )
-      .orderBy(desc(orders.createdAt))
-      .limit(200);
-    return rows.map(({ item, order }) => ({
-      ...item,
-      order: {
-        id: order.id, number: order.number, status: order.status, customerName: order.customerName,
-        customerPhone: order.customerPhone, scheduledFor: order.scheduledFor, createdAt: order.createdAt,
-      },
-    }));
-  }
-
-  /** A request worth repeating becomes a hidden menu item, ready to be completed and published. */
-  async addRequestToMenu(itemId: string, categoryId: string, actor: Actor) {
-    const [item] = await this.db.select().from(orderItems).where(and(eq(orderItems.id, itemId), eq(orderItems.kind, 'custom')));
-    if (!item?.custom) throw new NotFoundException('الطلب الخاص غير موجود');
-    return this.catalog.createProduct(
-      {
-        categoryId,
-        name: item.name,
-        summary: '',
-        description: item.custom.details,
-        price: item.unitPrice ?? 0,
-        images: item.custom.image ? [item.custom.image] : [],
-        ingredients: item.custom.ingredients,
-        prepMinutes: null,
-        leadHours: 0,
-        serves: Math.min(200, item.custom.servings),
-        spiceLevel: 0,
-        isPublished: false,
-        isFeatured: false,
-        availability: 'available',
-        trackStock: false,
-        lowStockAt: 5,
-        optionGroups: [],
-        openingStock: 0,
-      },
-      actor,
-    );
-  }
-
   /**
    * Orders that were saved but never agreed on WhatsApp stop counting as waiting. The time runs from
    * the last change, so an old order that staff bring back to life gets its full chance again.
@@ -279,26 +210,48 @@ export class OrdersService {
     const wasCommitted = isCommitted(order.status);
     const willBeCommitted = isCommitted(to);
     if (wasCommitted === willBeCommitted) return;
+    const held: Held = { lines: await this.linesOf(order.id, tx), offers: order.appliedOffers };
+    await this.hold(tx, order, wasCommitted ? held : NOTHING, willBeCommitted ? held : NOTHING, actor);
+  }
 
-    const items = await tx
-      .select()
-      .from(orderItems)
-      .where(and(eq(orderItems.orderId, order.id), eq(orderItems.kind, 'product')))
-      .orderBy(asc(orderItems.productId));
-    const direction = willBeCommitted ? -1 : 1;
-    for (const { productId, quantity } of mergeQuantities(items)) {
-      await this.ledger.moveStock(
-        {
-          productId,
-          type: willBeCommitted ? 'sale' : 'sale_return',
-          quantity: direction * quantity,
-          order: { id: order.id, number: order.number },
-        },
-        actor,
-        tx,
-      );
+  /** Moves the difference between what an order held and what it will hold, in or out. */
+  private async hold(tx: Transaction, { id, number }: Order, from: Held, to: Held, actor: Actor): Promise<void> {
+    const held = totalsOf(from.lines);
+    const wanted = totalsOf(to.lines);
+    // Always in the same order, so two orders sharing items can never wait for each other.
+    for (const productId of [...new Set([...held.keys(), ...wanted.keys()])].toSorted()) {
+      const more = (wanted.get(productId) ?? 0) - (held.get(productId) ?? 0);
+      if (more === 0) continue;
+      await this.ledger.moveStock({ productId, type: more > 0 ? 'sale' : 'sale_return', quantity: -more, order: { id, number } }, actor, tx);
     }
-    await this.offers.countUse(order.appliedOffers.map((offer) => offer.id), willBeCommitted ? 1 : -1, tx);
+    await this.offers.countUse(missingFrom(from.offers, to.offers), 1, tx);
+    await this.offers.countUse(missingFrom(to.offers, from.offers), -1, tx);
+  }
+
+  private async revise(order: Order, input: PricingUpdate, executor: Executor) {
+    const { currency } = await this.settings.get('general');
+    const before = await this.linesOf(order.id, executor);
+    const offers = await this.offers.openTo(order, executor);
+    const { lines: after, bill } = reviseOrder(order, before, input, offers, currency.decimals);
+    return { before, after, bill };
+  }
+
+  private async linesOf(orderId: string, executor: Executor): Promise<SavedLine[]> {
+    return executor
+      .select({
+        id: orderItems.id,
+        kind: orderItems.kind,
+        name: orderItems.name,
+        productId: orderItems.productId,
+        categoryId: products.categoryId,
+        unitPrice: orderItems.unitPrice,
+        quantity: orderItems.quantity,
+        discount: orderItems.discount,
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(products.id, orderItems.productId))
+      .where(eq(orderItems.orderId, orderId))
+      .orderBy(asc(orderItems.sortOrder));
   }
 
   private async lock(tx: Transaction, id: string): Promise<Order> {
@@ -308,18 +261,29 @@ export class OrdersService {
   }
 }
 
-/** Opens a chat with the customer, already saying what the order's status calls for. */
-function messageToCustomer({ customerName, customerPhone, status, number }: Order, restaurant: string): string {
-  return whatsappLink(customerPhone, `مرحبًا ${customerName}، معك مطعم ${restaurant}.\n${CUSTOMER_MESSAGES[status]}.\nرقم الطلب: ${number}`);
+function messageToCustomer(order: Order, { name, currency }: { name: string; currency: Currency }): string {
+  return customerWhatsappLink({ ...order, restaurant: name, orderNumber: order.number, currency, trackingUrl: trackingUrl(order.trackingToken) });
 }
 
-function mergeQuantities(items: OrderItem[]): { productId: string; quantity: number }[] {
-  const totals = new Map<string, number>();
-  for (const item of items) {
-    if (item.productId) totals.set(item.productId, (totals.get(item.productId) ?? 0) + item.quantity);
-  }
-  return [...totals].map(([productId, quantity]) => ({ productId, quantity }));
+/** «سلتة من 2 إلى 3» for every line whose quantity changed, and what was taken off. */
+function describeQuantities(before: SavedLine[], after: SavedLine[]): string[] {
+  return before.flatMap(({ id, name, quantity }) => {
+    const now = after.find((line) => line.id === id)?.quantity;
+    if (now === undefined) return [`حُذف ${name}`];
+    return now === quantity ? [] : [`${name} من ${quantity} إلى ${now}`];
+  });
 }
+
+function totalsOf(lines: Held['lines']): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const { productId, quantity } of lines) {
+    if (productId) totals.set(productId, (totals.get(productId) ?? 0) + quantity);
+  }
+  return totals;
+}
+
+/** Ids found in `list` but not in `other`. */
+const missingFrom = (other: { id: string }[], list: { id: string }[]) => list.filter(({ id }) => !other.some((one) => one.id === id)).map(({ id }) => id);
 
 function matches(term: string): SQL | undefined {
   const digits = term.replace(/\D/g, '');

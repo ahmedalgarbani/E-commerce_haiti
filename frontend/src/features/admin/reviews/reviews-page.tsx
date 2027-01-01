@@ -84,7 +84,7 @@ function ReviewRow({ review }: { review: AdminReview }) {
       <div className="flex min-w-0 flex-col">
         <div className="flex items-start gap-3">
           <p className="max-w-[62ch] flex-1 text-lg leading-relaxed whitespace-pre-line">{review.comment || <span className="text-ink-3">نجوم بلا كلام</span>}</p>
-          <PopupMenu label={`خيارات تقييم ${review.author}`} trigger={<DotsThreeVertical size={22} weight="bold" />} triggerClassName="-mt-1.5">
+          <PopupMenu label={`خيارات تقييم ${review.author}`} trigger={<DotsThreeVertical size={22} weight="bold" />} triggerClassName="-mt-1.5 ms-auto">
             <button type="button" onClick={() => setIsReplying(true)} className="popup-item"><PencilSimple size={20} />{review.reply ? 'عدّل الرد' : 'ردّ عليه'}</button>
             {isPublished && <button type="button" onClick={() => setStatus.mutate('hidden')} className="popup-item"><EyeSlash size={20} />أخفِه من الموقع</button>}
             <button type="button" onClick={() => void removeIfSure()} className="popup-item text-bad"><Trash size={20} />احذف التقييم</button>

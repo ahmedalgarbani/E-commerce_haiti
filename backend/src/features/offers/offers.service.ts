@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
 import { toLatinDigits } from '../../common/arabic.js';
@@ -62,14 +62,25 @@ export class OffersService {
   ) {}
 
   /** Offers that apply by themselves at this moment. */
-  async runningAutomatic(now = new Date()): Promise<(typeof offers.$inferSelect)[]> {
-    const rows = await this.db
+  async runningAutomatic(executor: Executor = this.db, now = new Date()): Promise<(typeof offers.$inferSelect)[]> {
+    const rows = await executor
       .select()
       .from(offers)
       .where(and(isNull(offers.code), eq(offers.isActive, true), lte(offers.startsAt, now), or(isNull(offers.endsAt), gt(offers.endsAt, now))))
       .orderBy(desc(offers.createdAt));
     const weekday = await this.weekday(now);
     return rows.filter((offer) => offerState(offer, now, weekday) === 'running');
+  }
+
+  /** Offers that may count when a saved order changes: what it was promised, even if that is over by now, and what runs today. */
+  async openTo({ appliedOffers, couponCode }: { appliedOffers: { id: string }[]; couponCode: string | null }, executor: Executor): Promise<Offer[]> {
+    const ids = appliedOffers.map(({ id }) => id);
+    const promised = await executor
+      .select()
+      .from(offers)
+      .where(or(inArray(offers.id, ids), couponCode ? eq(offers.code, couponCode) : undefined));
+    const running = await this.runningAutomatic(executor);
+    return [...new Map([...promised, ...running].map((offer) => [offer.id, offer])).values()];
   }
 
   async findCoupon(code: string, now = new Date()): Promise<{ offer: Offer } | { problem: string }> {

@@ -8,6 +8,7 @@ import { Allow, CurrentActor, CurrentUser } from '../auth/access.js';
 import type { SignedInUser } from '../auth/sessions.service.js';
 import { BasketService } from './basket.service.js';
 import { CheckoutService } from './checkout.service.js';
+import { CustomRequestsService } from './custom-requests.service.js';
 import {
   noteInput,
   orderQuery,
@@ -81,7 +82,10 @@ export class CheckoutController {
 @Controller('admin')
 @Allow('orders.view')
 export class OrdersAdminController {
-  constructor(private readonly orders: OrdersService) {}
+  constructor(
+    private readonly orders: OrdersService,
+    private readonly customRequests: CustomRequestsService,
+  ) {}
 
   @Get('orders')
   list(@Query(new ZodPipe(orderQuery)) query: OrderQuery) {
@@ -111,6 +115,14 @@ export class OrdersAdminController {
     return this.orders.updatePricing(id, body, actor);
   }
 
+  /** The bill an agreement would lead to. Nothing is saved. */
+  @Post('orders/:id/pricing/preview')
+  @HttpCode(200)
+  @Allow('orders.pricing')
+  previewPricing(@Param('id', idParam) id: string, @Body(new ZodPipe(pricingInput)) body: PricingUpdate) {
+    return this.orders.previewPricing(id, body);
+  }
+
   @Post('orders/:id/payment')
   @HttpCode(200)
   @Allow('orders.pricing')
@@ -126,8 +138,8 @@ export class OrdersAdminController {
   }
 
   @Get('custom-requests')
-  customRequests(@Query('unpriced') unpriced?: string) {
-    return this.orders.customRequests(unpriced === 'true');
+  listCustomRequests(@Query('unpriced') unpriced?: string) {
+    return this.customRequests.list(unpriced === 'true');
   }
 
   @Post('custom-requests/:itemId/menu-item')
@@ -137,6 +149,6 @@ export class OrdersAdminController {
     @Body(new ZodPipe(toMenuInput)) body: z.infer<typeof toMenuInput>,
     @CurrentActor() actor: Actor,
   ) {
-    return this.orders.addRequestToMenu(itemId, body.categoryId, actor);
+    return this.customRequests.addToMenu(itemId, body.categoryId, actor);
   }
 }

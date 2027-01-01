@@ -13,7 +13,7 @@ export const PERMISSION_GROUPS = [
     permissions: [
       { key: 'orders.view', label: 'رؤية الطلبات' },
       { key: 'orders.manage', label: 'تغيير حالة الطلب وإضافة الملاحظات' },
-      { key: 'orders.pricing', label: 'تسجيل الدفع وتعديل السعر المتفق عليه' },
+      { key: 'orders.pricing', label: 'تعديل الكميات والأسعار المتفق عليها وتسجيل الدفع' },
     ],
   },
   {

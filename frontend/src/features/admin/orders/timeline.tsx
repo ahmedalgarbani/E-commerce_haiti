@@ -14,7 +14,7 @@ import { STATUS } from './status';
 const SIGNS: Record<Exclude<OrderMovement['type'], 'status'>, { icon: Icon; title: string }> = {
   whatsapp: { icon: WhatsappLogo, title: 'فتح العميل الواتساب' },
   payment: { icon: CurrencyCircleDollar, title: 'الدفع' },
-  pricing: { icon: Tag, title: 'تعديل السعر' },
+  pricing: { icon: Tag, title: 'تعديل الطلب' },
   note: { icon: NotePencil, title: 'ملاحظة داخلية' },
 };
 

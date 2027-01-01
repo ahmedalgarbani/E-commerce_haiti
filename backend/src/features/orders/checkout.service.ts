@@ -4,7 +4,6 @@ import { randomBytes } from 'node:crypto';
 import { customerActor } from '../../common/actor.js';
 import { formatMoney } from '../../common/money.js';
 import { normalizePhone } from '../../common/phone.js';
-import { env } from '../../config/env.js';
 import { InjectDb, type Database } from '../../database/database.module.js';
 import { orderItems, orderMovements, orders } from '../../database/schema/index.js';
 import type { SignedInUser } from '../auth/sessions.service.js';
@@ -16,6 +15,7 @@ import { BasketService, type PricedBasket } from './basket.service.js';
 import { STATUS_LABELS, TYPE_LABELS, type OrderType } from './domain/order-status.js';
 import { orderWhatsappLink } from './domain/whatsapp-message.js';
 import type { PlaceOrderInput } from './orders.schema.js';
+import { trackingUrl } from './tracking-url.js';
 
 export type StoredOrder = typeof orders.$inferSelect & { items: (typeof orderItems.$inferSelect)[] };
 
@@ -244,7 +244,7 @@ export class CheckoutService {
       currency: general.currency,
       intro: ordering.messageIntro,
       paymentNote: ordering.paymentNote,
-      trackingUrl: `${env.PUBLIC_URL.replace(/\/$/, '')}/order/${order.trackingToken}`,
+      trackingUrl: trackingUrl(order.trackingToken),
     });
   }
 }

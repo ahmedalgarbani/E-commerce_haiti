@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeOrderMessage, orderWhatsappLink, type OrderMessage } from './whatsapp-message.js';
+import { composeOrderMessage, customerWhatsappLink, orderWhatsappLink, type CustomerMessage, type OrderMessage } from './whatsapp-message.js';
 
 const order: OrderMessage = {
   restaurant: 'قمرية',
@@ -49,5 +49,22 @@ describe('order message', () => {
     const link = orderWhatsappLink('967700000000', { ...order, items });
     expect(link.length).toBeLessThanOrEqual(6000);
     expect(decodeURIComponent(link)).toContain(order.trackingUrl);
+  });
+});
+
+describe('message to the customer', () => {
+  const message: CustomerMessage = {
+    restaurant: 'قمرية', orderNumber: 1001, customerName: 'أحمد', customerPhone: '967771234567', status: 'pending', total: 6400,
+    hasUnpricedItems: false, currency: order.currency, trackingUrl: order.trackingUrl,
+  };
+  const textOf = (patch: Partial<CustomerMessage>) => decodeURIComponent(customerWhatsappLink({ ...message, ...patch }));
+
+  it('tells the total and links to the whole order', () => {
+    for (const part of ['wa.me/967771234567', 'أحمد', '1001', 'الإجمالي: 6,400 ر.ي', order.trackingUrl]) expect(textOf({})).toContain(part);
+  });
+
+  it('never names a total that is not final or no longer matters', () => {
+    expect(textOf({ hasUnpricedItems: true })).not.toContain('الإجمالي');
+    expect(textOf({ status: 'cancelled' })).not.toContain('الإجمالي');
   });
 });
