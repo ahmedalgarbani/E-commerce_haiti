@@ -11,11 +11,13 @@ interface Options<Values, Output> {
   initial: Values;
   save: (values: Values) => Promise<Output>;
   done: string;
+  /** The saved record as form values again, for parts the server completes itself, such as new ids. */
+  reread?: (output: Output) => Values;
   onSaved?: (output: Output) => void;
 }
 
 /** The state of one form: what is typed, what is wrong with it, and whether it differs from what is saved. */
-export function useForm<Values extends object, Output = unknown>({ initial, save, done, onSaved }: Options<Values, Output>) {
+export function useForm<Values extends object, Output = unknown>({ initial, save, done, reread, onSaved }: Options<Values, Output>) {
   const [saved, setSaved] = useState(initial);
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -25,7 +27,9 @@ export function useForm<Values extends object, Output = unknown>({ initial, save
   const { mutate, isPending } = useMutation<Output, Error, () => Promise<Output>>({
     mutationFn: (send) => send(),
     onSuccess: (output) => {
-      setSaved(values);
+      const settled = reread ? reread(output) : values;
+      setSaved(settled);
+      setValues(settled);
       toast.done(done);
       onSaved?.(output);
     },

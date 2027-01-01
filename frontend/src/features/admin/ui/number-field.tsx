@@ -15,20 +15,21 @@ interface Props {
   hint?: string;
   error?: string;
   isOptional?: boolean;
+  hideLabel?: boolean;
   isWhole?: boolean;
   placeholder?: string;
   className?: string;
 }
 
 /** Takes digits from any keyboard, Arabic or Latin, and hands back a number. */
-export function NumberField({ label, value, onChange, unit, hint, error, isOptional, isWhole, placeholder, className }: Props) {
+export function NumberField({ label, value, onChange, unit, hint, error, isOptional, hideLabel, isWhole, placeholder, className }: Props) {
   const [typed, setTyped] = useState(value === null ? '' : String(value));
   // What was typed stays as it is, «1.» included, until the value is changed from outside.
   const shown = parseNumber(typed) === value ? typed : value === null ? '' : String(value);
   const isUnreadable = typed !== '' && parseNumber(typed) === null && value === null;
 
   return (
-    <Field label={label} hint={hint} error={error ?? (isUnreadable ? 'اكتب رقمًا' : undefined)} isOptional={isOptional} className={className}>
+    <Field label={label} hint={hint} error={error ?? (isUnreadable ? 'اكتب رقمًا' : undefined)} isOptional={isOptional} hideLabel={hideLabel} className={className}>
       {(props) => (
         <span className="relative block">
           <input

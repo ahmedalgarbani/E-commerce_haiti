@@ -11,18 +11,20 @@ interface FieldProps {
   hint?: ReactNode;
   error?: string;
   isOptional?: boolean;
+  /** For rows of repeated fields; the label is still read out. */
+  hideLabel?: boolean;
   className?: string;
   children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby': string | undefined; className: string }) => ReactNode;
 }
 
 /** Label, control, hint and error, wired together for screen readers. */
-export function Field({ label, hint, error, isOptional, className, children }: FieldProps) {
+export function Field({ label, hint, error, isOptional, hideLabel, className, children }: FieldProps) {
   const id = useId();
   const noteId = `${id}-note`;
   const note = error ?? hint;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 flex items-baseline gap-2 text-sm font-semibold">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'mb-1.5 flex items-baseline gap-2 text-sm font-semibold'}>
         {label}
         {isOptional && <span className="font-normal text-ink-3">اختياري</span>}
       </label>
@@ -38,9 +40,9 @@ export function Field({ label, hint, error, isOptional, className, children }: F
 
 type Extra = Omit<FieldProps, 'children' | 'className'> & { wrapperClassName?: string };
 
-export function TextField({ label, hint, error, isOptional, wrapperClassName, className, ...input }: Extra & ComponentProps<'input'>) {
+export function TextField({ label, hint, error, isOptional, hideLabel, wrapperClassName, className, ...input }: Extra & ComponentProps<'input'>) {
   return (
-    <Field label={label} hint={hint} error={error} isOptional={isOptional} className={wrapperClassName}>
+    <Field label={label} hint={hint} error={error} isOptional={isOptional} hideLabel={hideLabel} className={wrapperClassName}>
       {(props) => <input {...props} {...input} className={cx(props.className, 'h-12', className)} />}
     </Field>
   );

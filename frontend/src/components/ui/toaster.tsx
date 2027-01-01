@@ -39,7 +39,7 @@ export const toast = {
 export function Toaster() {
   const toasts = useToasts((state) => state.toasts);
   return (
-    <div className="pointer-events-none fixed inset-x-4 top-auto bottom-24 z-50 w-auto justify-items-center gap-2 bg-transparent open:grid md:bottom-8" role="status" popover="manual" ref={keepOnTop} data-count={toasts.length}>
+    <div className="toaster pointer-events-none fixed inset-x-4 top-auto bottom-24 z-50 w-auto justify-items-center gap-2 bg-transparent open:grid md:bottom-8" role="status" popover="manual" ref={keepOnTop} data-count={toasts.length}>
       {toasts.map(({ id, text, isProblem, action }) => (
         <p key={id} className="rise flex items-center gap-2.5 rounded-2xl bg-ink px-5 py-3 font-medium text-wall shadow-float">
           {isProblem ? <WarningCircle size={22} weight="fill" className="shrink-0" /> : <CheckCircle size={22} weight="fill" className="shrink-0" />}

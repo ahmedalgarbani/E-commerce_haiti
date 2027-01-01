@@ -30,7 +30,10 @@ interface SendOptions<Input, Output> {
   onDone?: (output: Output, input: Input) => void;
 }
 
-/** Makes a change. Failures are shown by the client below, and every open list is read again. */
+/**
+ * Makes a change. Failures are shown by the client below. Every open list is read again before the
+ * change counts as done, so nothing on the screen falls back to its old value for a moment.
+ */
 export function useSend<Input = void, Output = unknown>(send: (input: Input) => Promise<Output>, { done, onDone }: SendOptions<Input, Output> = {}) {
   return useMutation<Output, Error, Input>({
     mutationFn: send,
@@ -57,7 +60,7 @@ function makeClient(): QueryClient {
         askToSignIn(error);
         toast.problem(messageOf(error));
       },
-      onSuccess: () => void client.invalidateQueries(),
+      onSuccess: () => client.invalidateQueries(),
     }),
   });
   return client;

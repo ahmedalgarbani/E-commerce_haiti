@@ -199,12 +199,14 @@
     .records tr + tr {
       border-top: 1px solid var(--line);
     }
+    .records td {
+      grid-column: 1;
+      border: 0;
+    }
     .records td,
     .records td:first-child,
     .records td:last-child {
-      grid-column: 1;
       padding: 0;
-      border: 0;
     }
     .records .on-phone-side {
       grid-column: 2;
@@ -331,6 +333,21 @@
     --chart-waiting: #c68b12;
     --chart-lost: #d24a46;
     --on-chart-won: #0e0b0d;
+  }
+}
+
+/* Messages rise above the save bar instead of lying on it. */
+body:has(.save-bar:not([inert])) .toaster {
+  bottom: 12.5rem;
+}
+@media (width >= 40rem) {
+  body:has(.save-bar:not([inert])) .toaster {
+    bottom: 9.75rem;
+  }
+}
+@media (width >= 64rem) {
+  body:has(.save-bar:not([inert])) .toaster {
+    bottom: 6.25rem;
   }
 }
 

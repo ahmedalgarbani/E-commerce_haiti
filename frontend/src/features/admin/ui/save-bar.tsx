@@ -26,7 +26,7 @@ export function SaveBar({ isDirty, isSaving, onUndo, label = 'احفظ التغ�
     <div
       inert={!isDirty}
       className={cx(
-        'sticky bottom-20 z-20 mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl bg-ink px-4 py-3 ps-5 text-wall shadow-float transition duration-300 ease-soft lg:bottom-5',
+        'save-bar sticky bottom-20 z-20 mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-2xl bg-ink px-4 py-3 ps-5 text-wall shadow-float transition duration-300 ease-soft lg:bottom-5',
         !isDirty && 'translate-y-6 opacity-0',
       )}
     >
