@@ -183,4 +183,6 @@ gateway/            Caddy: the only way in from outside, and HTTPS
 
 الحسابات المهمة، مثل سعر السلة وانتقال الطلب بين حالاته ونص رسالة الواتساب، في `backend/src/features/orders/domain` بعيدًا عن قاعدة البيانات، ولها اختباراتها.
 
+مخطط قاعدة البيانات وشرح جداولها في [docs/database.md](docs/database.md).
+
 </div>
