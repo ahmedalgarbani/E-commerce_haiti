@@ -1,12 +1,13 @@
-import { wallClock, WEEKDAYS } from '@/lib/format';
+import { wallClock } from '@/lib/format';
+import { opensAt } from '@/lib/opening';
 import type { Storefront } from '@/lib/api/types';
 import { cx } from '@/lib/cx';
 
-function describe({ openState, ordering }: Storefront): { text: string; isGood: boolean } {
+function describe({ openState, ordering, general }: Storefront): { text: string; isGood: boolean } {
   if (!ordering.isAccepting) return { text: 'استقبال الطلبات متوقف مؤقتًا', isGood: false };
   const { isOpen, changesAt } = openState;
   if (isOpen) return { text: changesAt ? `نطبخ الآن، حتى ${wallClock(changesAt.time)}` : 'نطبخ الآن', isGood: true };
-  const when = changesAt ? `نفتح ${WEEKDAYS[changesAt.weekday]} ${wallClock(changesAt.time)}` : 'مغلق حاليًا';
+  const when = changesAt ? `نفتح ${opensAt(changesAt, general.timeZone)}` : 'مغلق حاليًا';
   return { text: ordering.acceptWhenClosed ? `${when}، واطلب من الآن` : when, isGood: false };
 }
 
