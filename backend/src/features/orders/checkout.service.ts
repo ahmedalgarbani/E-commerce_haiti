@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull, type SQL } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { customerActor } from '../../common/actor.js';
 import { formatMoney } from '../../common/money.js';
@@ -44,10 +44,7 @@ export class CheckoutService {
   ) {}
 
   async place(input: PlaceOrderInput, user?: SignedInUser) {
-    const repeated = await this.db.query.orders.findFirst({
-      where: eq(orders.requestKey, input.requestKey),
-      with: { items: { orderBy: asc(orderItems.sortOrder) } },
-    });
+    const repeated = await this.findOne(eq(orders.requestKey, input.requestKey));
     if (repeated) return this.receipt(repeated);
 
     const settings = await this.settings.all();
@@ -58,8 +55,9 @@ export class CheckoutService {
     const basket = await this.basket.price(input);
     this.checkBasket(input, basket, settings);
 
-    const order = await this.save(input, basket, phone, user);
-    return this.receipt(order);
+    // A phone with a weak signal can send the same order twice at once. The second gets what the first saved.
+    const order = (await this.save(input, basket, phone, user)) ?? (await this.findOne(eq(orders.requestKey, input.requestKey)));
+    return this.receipt(order!);
   }
 
   /** What the holder of a tracking link sees. Staff notes never leave the admin side. */
@@ -114,12 +112,13 @@ export class CheckoutService {
   }
 
   private async findByToken(token: string): Promise<StoredOrder> {
-    const order = await this.db.query.orders.findFirst({
-      where: eq(orders.trackingToken, token),
-      with: { items: { orderBy: asc(orderItems.sortOrder) } },
-    });
+    const order = await this.findOne(eq(orders.trackingToken, token));
     if (!order) throw new NotFoundException('لم نجد طلبًا بهذا الرابط');
     return order;
+  }
+
+  private findOne(where: SQL): Promise<StoredOrder | undefined> {
+    return this.db.query.orders.findFirst({ where, with: { items: { orderBy: asc(orderItems.sortOrder) } } });
   }
 
   private checkRestaurantAccepts(input: PlaceOrderInput, { ordering, hours, general }: Settings): void {
@@ -164,7 +163,8 @@ export class CheckoutService {
     }
   }
 
-  private save(input: PlaceOrderInput, { lines, quote, coupon, zone }: PricedBasket, phone: string, user?: SignedInUser): Promise<StoredOrder> {
+  /** Null when this very order is already saved. */
+  private save(input: PlaceOrderInput, { lines, quote, coupon, zone }: PricedBasket, phone: string, user?: SignedInUser): Promise<StoredOrder | null> {
     return this.db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
@@ -194,18 +194,20 @@ export class CheckoutService {
           appliedOffers: quote.appliedOffers,
           hasUnpricedItems: quote.hasUnpricedItems,
         })
+        .onConflictDoNothing({ target: orders.requestKey })
         .returning();
+      if (!order) return null;
       const items = await tx
         .insert(orderItems)
         .values(
           lines.map(({ kind, productId, name, image, unitPrice, quantity, options, custom, note }, sortOrder) => ({
-            orderId: order!.id, kind, productId, name, image, unitPrice, quantity, options, custom, note, sortOrder,
+            orderId: order.id, kind, productId, name, image, unitPrice, quantity, options, custom, note, sortOrder,
             discount: quote.lines[sortOrder]!.discount,
           })),
         )
         .returning();
-      await this.ledger.orderStatusChanged(order!.id, null, 'pending', customerActor(input.name), '', tx);
-      return { ...order!, items };
+      await this.ledger.orderStatusChanged(order.id, null, 'pending', customerActor(input.name), '', tx);
+      return { ...order, items };
     });
   }
 
