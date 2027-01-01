@@ -4,7 +4,7 @@ import { DotsThreeOutline, UserCircle } from '@phosphor-icons/react/ssr';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Qamariya } from '@/components/qamariya/qamariya';
+import { QamariyaMark } from '@/components/qamariya/qamariya';
 import { Sheet } from '@/components/ui/sheet';
 import { ThemeToggle } from '@/features/shop/theme-toggle';
 import { cx } from '@/lib/cx';
@@ -56,7 +56,7 @@ function Tower({ onPassword }: { onPassword: () => void }) {
     <aside className="admin-tower hidden lg:block">
       <div className="admin-house">
         <Link href="/admin" className="flex items-center gap-2.5 px-4 pt-3 pb-1">
-          <span className="block w-11"><Qamariya pattern="mark" /></span>
+          <span className="block w-11"><QamariyaMark /></span>
           <span className="truncate font-display text-2xl leading-tight font-bold">{general.name}</span>
         </Link>
         <div className="floor-band" />
@@ -81,7 +81,7 @@ function PhoneTop() {
   return (
     <header className="site-header sticky top-0 z-30 flex h-15 items-center justify-between ps-4 pe-2 lg:hidden">
       <Link href="/admin" className="flex min-w-0 items-center gap-2">
-        <span className="block w-10 shrink-0"><Qamariya pattern="mark" /></span>
+        <span className="block w-10 shrink-0"><QamariyaMark /></span>
         <span className="truncate font-display text-2xl font-bold">{general.name}</span>
       </Link>
       <ThemeToggle />

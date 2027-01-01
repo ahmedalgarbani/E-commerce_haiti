@@ -5,7 +5,10 @@ import type { Glass } from '@/lib/theme/theme';
  * window's base, in a box 200 wide and 100 high; angles run from 0 (right) to 180 (left).
  */
 
-export type PatternName = 'bloom' | 'dahlia' | 'peacock' | 'sunburst' | 'mark';
+export const WINDOW_PATTERNS = ['bloom', 'dahlia', 'peacock', 'sunburst'] as const;
+export type WindowPattern = (typeof WINDOW_PATTERNS)[number];
+/** `mark` is the sign of the house: few, heavy panes, readable at the size of a letter. */
+export type PatternName = WindowPattern | 'mark';
 
 interface Cell {
   d: string;
@@ -146,7 +149,6 @@ const builders: Record<PatternName, (order: readonly Glass[]) => Layer[]> = {
     ]),
   ],
 
-  /** Few, heavy panes: readable at the size of a letter. */
   mark: ([a, b, c, d]) => [
     layer([
       ...around(5, (from, to, i) => ({ d: wedge(42, 92, from + 2.5, to - 2.5), glass: pick([a!, b!, d!, b!, a!], i), strength: 1 })),

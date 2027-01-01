@@ -3,12 +3,12 @@ import { cx } from '@/lib/cx';
 import { isCutout } from '@/lib/image';
 import type { Glass } from '@/lib/theme/theme';
 import { Picture } from './picture';
-import type { PatternName } from './qamariya/pattern';
+import type { WindowPattern } from './qamariya/pattern';
 import { Qamariya } from './qamariya/qamariya';
 
 interface Props {
   tone: Glass;
-  pattern: PatternName;
+  pattern: WindowPattern;
   turn?: number;
   picture: string | null;
   sizes: string;

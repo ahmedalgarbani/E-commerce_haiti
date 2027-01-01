@@ -1,7 +1,7 @@
 'use client';
 
 import { Picture } from '@/components/picture';
-import { Qamariya } from '@/components/qamariya/qamariya';
+import { QamariyaMark } from '@/components/qamariya/qamariya';
 import { useSession } from '../session';
 
 const DEFAULT_IMAGE = '/share.jpg';
@@ -25,7 +25,7 @@ export function SearchPreview({ title, description, image, isIndexable }: Props)
           {isIndexable ? (
             <>
               <p className="flex items-center gap-2.5 text-sm">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken"><span className="block w-6"><Qamariya pattern="mark" /></span></span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sunken"><span className="block w-6"><QamariyaMark /></span></span>
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate font-medium">{general.name}</span>
                   <span dir="ltr" className="block truncate text-end text-xs text-ink-2">{host}</span>

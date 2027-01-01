@@ -3,7 +3,7 @@
 import { useState, ViewTransition } from 'react';
 import { ArchWindow } from '@/components/arch-window';
 import { Picture } from '@/components/picture';
-import type { PatternName } from '@/components/qamariya/pattern';
+import type { WindowPattern } from '@/components/qamariya/pattern';
 import { cx } from '@/lib/cx';
 import { isCutout } from '@/lib/image';
 import type { Glass } from '@/lib/theme/theme';
@@ -13,7 +13,7 @@ interface Props {
   name: string;
   images: string[];
   tone: Glass;
-  pattern: PatternName;
+  pattern: WindowPattern;
 }
 
 /** The dish in its own large window; more pictures wait on the sill below. */
