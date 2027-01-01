@@ -1,0 +1,76 @@
+import type { Currency } from './api/types';
+
+/** Arabic words, Latin digits: the way prices and phone numbers are written in Yemen. */
+const LOCALE = 'ar-u-nu-latn-ca-gregory';
+
+export const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
+
+export const number = (value: number, decimals = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals }).format(value);
+
+export const money = (amount: number, currency: Currency) => `${number(amount, currency.decimals)} ${currency.symbol}`;
+
+interface Forms {
+  one: string;
+  two: string;
+  /** 3 to 10 */
+  few: string;
+  /** 11 and more */
+  many: string;
+}
+
+/** Counts the Arabic way: صنف واحد، صنفان، 3 أصناف، 11 صنفًا. */
+export function plural(count: number, { one, two, few, many }: Forms): string {
+  if (count === 1) return one;
+  if (count === 2) return two;
+  const tail = count % 100;
+  return `${number(count)} ${tail >= 3 && tail <= 10 ? few : many}`;
+}
+
+export const ITEMS: Forms = { one: 'صنف واحد', two: 'صنفان', few: 'أصناف', many: 'صنفًا' };
+export const PEOPLE: Forms = { one: 'شخص واحد', two: 'شخصان', few: 'أشخاص', many: 'شخصًا' };
+export const REVIEWS: Forms = { one: 'تقييم واحد', two: 'تقييمان', few: 'تقييمات', many: 'تقييمًا' };
+export const SEATS: Forms = { one: 'مقعد واحد', two: 'مقعدان', few: 'مقاعد', many: 'مقعدًا' };
+const DAYS: Forms = { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا' };
+const HOURS: Forms = { one: 'ساعة', two: 'ساعتان', few: 'ساعات', many: 'ساعة' };
+const MINUTES: Forms = { one: 'دقيقة', two: 'دقيقتان', few: 'دقائق', many: 'دقيقة' };
+
+export const hours = (count: number) => plural(count, HOURS);
+
+function formatter(timeZone: string, options: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, ...options });
+}
+
+export const longDate = (iso: string, timeZone: string) =>
+  formatter(timeZone, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+
+export const shortDate = (iso: string, timeZone: string) =>
+  formatter(timeZone, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+
+export const clock = (iso: string, timeZone: string) =>
+  formatter(timeZone, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+
+export const dateAndTime = (iso: string, timeZone: string) =>
+  formatter(timeZone, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+
+export const dayParts = (iso: string, timeZone: string) => ({
+  weekday: formatter(timeZone, { weekday: 'long' }).format(new Date(iso)),
+  day: formatter(timeZone, { day: 'numeric' }).format(new Date(iso)),
+  month: formatter(timeZone, { month: 'long' }).format(new Date(iso)),
+});
+
+/** "23:30" as people say it: 11:30 م */
+export function wallClock(time: string): string {
+  const [h = 0, m = 0] = time.split(':').map(Number);
+  const hour = h % 12 || 12;
+  return `${hour}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'ص' : 'م'}`;
+}
+
+/** Time left in its two largest units, or null once it has passed. */
+export function timeLeft(until: string, now = Date.now()): string | null {
+  const minutes = Math.floor((new Date(until).getTime() - now) / 60_000);
+  if (minutes <= 0) return null;
+  const days = Math.floor(minutes / 1440);
+  const restHours = Math.floor((minutes % 1440) / 60);
+  const parts = days > 0 ? [plural(days, DAYS), restHours && plural(restHours, HOURS)] : [restHours && plural(restHours, HOURS), minutes % 60 && plural(minutes % 60, MINUTES)];
+  return parts.filter(Boolean).join(' و');
+}
