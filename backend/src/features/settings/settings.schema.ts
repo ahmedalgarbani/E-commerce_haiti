@@ -76,6 +76,9 @@ export const sections = {
     abandonAfterHours: whole('مهلة التأكيد', 1, 168).default(24),
     messageIntro: optionalText('مقدمة الرسالة', 200).default(''),
     paymentNote: optionalText('ملاحظة الدفع', 200).default('الدفع: نتفق على الطريقة هنا في الواتساب'),
+  }).refine(({ allowDelivery, allowPickup, allowDineIn }) => allowDelivery || allowPickup || allowDineIn, {
+    path: ['allowPickup'],
+    message: 'اترك طريقة استلام واحدة على الأقل، أو أوقف استقبال الطلبات',
   }),
 
   appearance: z.object({

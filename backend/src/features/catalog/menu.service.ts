@@ -28,7 +28,7 @@ export class MenuService {
   ) {}
 
   async menu() {
-    const [groups, items, running, { currency }, popularIds] = await Promise.all([
+    const [groups, items, running, { currency }, reviews, popularIds] = await Promise.all([
       this.db
         .select()
         .from(categories)
@@ -41,6 +41,7 @@ export class MenuService {
       }),
       this.offers.runningAutomatic(),
       this.settings.get('general'),
+      this.settings.get('reviews'),
       this.popularIds(),
     ]);
 
@@ -55,7 +56,7 @@ export class MenuService {
         isHighlighted: category.isHighlighted,
         products: items
           .filter((product) => product.categoryId === category.id)
-          .map((product) => toMenuItem(product, running, currency.decimals)),
+          .map((product) => toMenuItem(product, running, { decimals: currency.decimals, hasRatings: reviews.isEnabled })),
       }))
       .filter((category) => category.products.length > 0);
 
@@ -69,10 +70,10 @@ export class MenuService {
     });
     if (!product || !product.category.isPublished) throw new NotFoundException('هذا الصنف غير موجود في القائمة');
 
-    const [running, { currency }] = await Promise.all([this.offers.runningAutomatic(), this.settings.get('general')]);
+    const [running, { currency }, reviews] = await Promise.all([this.offers.runningAutomatic(), this.settings.get('general'), this.settings.get('reviews')]);
     const { category } = product;
     return {
-      ...toMenuItem(product, running, currency.decimals),
+      ...toMenuItem(product, running, { decimals: currency.decimals, hasRatings: reviews.isEnabled }),
       description: product.description,
       ingredients: product.ingredients,
       updatedAt: product.updatedAt,
@@ -111,7 +112,7 @@ export function isOrderable(product: typeof products.$inferSelect): boolean {
   return product.isPublished && product.availability === 'available' && (!product.trackStock || product.stockQty > 0);
 }
 
-function toMenuItem(product: ProductWithOptions, running: Offer[], decimals: number) {
+function toMenuItem(product: ProductWithOptions, running: Offer[], { decimals, hasRatings }: { decimals: number; hasRatings: boolean }) {
   const offer = bestVisibleOffer(product, running);
   return {
     id: product.id,
@@ -130,7 +131,7 @@ function toMenuItem(product: ProductWithOptions, running: Offer[], decimals: num
     isOrderable: isOrderable(product),
     /** Shown as "only N left"; never reveals a comfortable stock level. */
     remaining: product.trackStock && product.stockQty > 0 && product.stockQty <= product.lowStockAt ? product.stockQty : null,
-    rating: product.ratingCount > 0 ? { average: product.ratingAvg, count: product.ratingCount } : null,
+    rating: hasRatings && product.ratingCount > 0 ? { average: product.ratingAvg, count: product.ratingCount } : null,
     optionGroups: product.optionGroups.map((group) => ({
       id: group.id,
       name: group.name,

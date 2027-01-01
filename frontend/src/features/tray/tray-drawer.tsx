@@ -10,6 +10,7 @@ import { Stepper } from '@/components/ui/stepper';
 import { useMoney, useShop } from '@/features/shop/shop-context';
 import type { QuotedLine } from '@/lib/api/types';
 import { PEOPLE, plural } from '@/lib/format';
+import { whyNoOrders } from '@/lib/opening';
 import { useStored } from '@/lib/use-stored';
 import { defaultChoices, estimate, peopleFed, toLine, type TrayLine } from './tray';
 import { TrayPlates } from './tray-plates';
@@ -50,7 +51,9 @@ function EmptyTray({ onLeave }: { onLeave: () => void }) {
 }
 
 function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boolean; onLeave: () => void }) {
-  const { currency } = useShop().general;
+  const shop = useShop();
+  const { currency } = shop.general;
+  const refusal = whyNoOrders(shop);
   const { quote, problem } = useQuote(lines, { isActive: isOpen });
   const people = peopleFed(lines);
   const total = quote?.total ?? estimate(lines);
@@ -84,16 +87,20 @@ function FullTray({ lines, isOpen, onLeave }: { lines: TrayLine[]; isOpen: boole
         <dl className="mb-3">
           <TotalRow total={total} hasUnpriced={lines.some((line) => line.kind === 'custom')} currency={currency} />
         </dl>
-        <ButtonLink
-          href="/checkout"
-          size="lg"
-          className="w-full"
-          aria-disabled={hasProblem}
-          onClick={(event) => (hasProblem ? event.preventDefault() : onLeave())}
-        >
-          {hasProblem ? 'راجع الأصناف غير المتوفرة' : 'أكمل الطلب'}
-          {!hasProblem && <ArrowLeft size={20} weight="bold" />}
-        </ButtonLink>
+        {refusal ? (
+          <p className="rounded-2xl bg-warn-soft px-4 py-3 text-center font-medium text-warn">{refusal} سفرتك محفوظة إلى أن ترجع.</p>
+        ) : (
+          <ButtonLink
+            href="/checkout"
+            size="lg"
+            className="w-full"
+            aria-disabled={hasProblem}
+            onClick={(event) => (hasProblem ? event.preventDefault() : onLeave())}
+          >
+            {hasProblem ? 'راجع الأصناف غير المتوفرة' : 'أكمل الطلب'}
+            {!hasProblem && <ArrowLeft size={20} weight="bold" />}
+          </ButtonLink>
+        )}
       </footer>
     </>
   );

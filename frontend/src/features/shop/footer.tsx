@@ -2,24 +2,9 @@ import { FacebookLogo, InstagramLogo, MapPin, Phone, SnapchatLogo, TiktokLogo, W
 import type { Icon } from '@phosphor-icons/react';
 import Link from 'next/link';
 import type { Storefront } from '@/lib/api/types';
-import { wallClock, WEEKDAYS } from '@/lib/format';
+import { groupHours } from '@/lib/opening';
 import { Brand } from './brand';
 import { Skyline } from './skyline';
-
-/** Neighbouring days with the same hours read as one line: السبت إلى الخميس. */
-export function groupHours(days: Storefront['hours']['days']): { label: string; text: string }[] {
-  const groups: { first: number; last: number; text: string }[] = [];
-  days.forEach((day, index) => {
-    const text = day.isClosed ? 'مغلق' : `${wallClock(day.open)} – ${wallClock(day.close)}`;
-    const previous = groups.at(-1);
-    if (previous?.text === text) previous.last = index;
-    else groups.push({ first: index, last: index, text });
-  });
-  return groups.map(({ first, last, text }) => ({
-    label: last - first === 6 ? 'كل يوم' : first === last ? WEEKDAYS[first]! : `${WEEKDAYS[first]} إلى ${WEEKDAYS[last]}`,
-    text,
-  }));
-}
 
 export function Footer({ shop, hiddenLinks }: { shop: Storefront; hiddenLinks: string[] }) {
   const { general, contact, hours } = shop;

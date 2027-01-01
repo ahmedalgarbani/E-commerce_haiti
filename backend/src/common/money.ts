@@ -10,10 +10,8 @@ export function roundMoney(amount: number, decimals: number): number {
   return Math.round((amount + Number.EPSILON) * factor) / factor;
 }
 
-export function formatMoney(amount: number, currency: Currency): string {
-  const number = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: currency.decimals,
-  }).format(amount);
-  return `${number} ${currency.symbol}`;
+/** Whole amounts stay short and a fraction is written in full: 12 and 12.50. */
+export function formatMoney(amount: number, { symbol, decimals }: Currency): string {
+  const minimumFractionDigits = Number.isInteger(roundMoney(amount, decimals)) ? 0 : decimals;
+  return `${new Intl.NumberFormat('en-US', { minimumFractionDigits, maximumFractionDigits: decimals }).format(amount)} ${symbol}`;
 }

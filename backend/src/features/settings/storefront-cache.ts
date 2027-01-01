@@ -8,11 +8,8 @@ export type CacheTag = 'settings' | 'menu' | 'offers' | 'events' | 'reviews';
 export class StorefrontCache {
   private readonly logger = new Logger(StorefrontCache.name);
 
-  refresh(...tags: CacheTag[]): void {
-    void this.send(tags);
-  }
-
-  private async send(tags: CacheTag[]): Promise<void> {
+  /** Never fails. Wait for it only where the person who made the change looks at the result next. */
+  async refresh(...tags: CacheTag[]): Promise<void> {
     try {
       const response = await fetch(new URL('/internal/revalidate', env.WEB_INTERNAL_URL), {
         method: 'POST',

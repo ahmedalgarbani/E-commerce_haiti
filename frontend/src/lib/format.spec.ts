@@ -12,7 +12,8 @@ describe('plural', () => {
 describe('money', () => {
   it('shows only the digits the currency uses', () => {
     expect(money(12500, { code: 'YER', symbol: 'ر.ي', decimals: 0 })).toBe('12,500\u00a0ر.ي');
-    expect(money(12.5, { code: 'SAR', symbol: 'ر.س', decimals: 2 })).toBe('12.5\u00a0ر.س');
+    expect(money(12.5, { code: 'SAR', symbol: 'ر.س', decimals: 2 })).toBe('12.50\u00a0ر.س');
+    expect(money(12, { code: 'SAR', symbol: 'ر.س', decimals: 2 })).toBe('12\u00a0ر.س');
   });
 });
 

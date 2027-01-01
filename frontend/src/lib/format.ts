@@ -5,7 +5,11 @@ const LOCALE = 'ar-u-nu-latn-ca-gregory';
 
 export const WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 
-export const number = (value: number, decimals = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: decimals }).format(value);
+/** Whole numbers stay short and a fraction is written in full: 12 and 12.50. */
+export function number(value: number, decimals = 0): string {
+  const minimumFractionDigits = Number.isInteger(Number(value.toFixed(decimals))) ? 0 : decimals;
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits, maximumFractionDigits: decimals }).format(value);
+}
 
 /** The space does not break, so a figure never loses its currency to the next line. */
 export const money = (amount: number, currency: Currency) => `${number(amount, currency.decimals)}\u00a0${currency.symbol}`;

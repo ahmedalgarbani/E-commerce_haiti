@@ -39,6 +39,7 @@ export class ReviewsService {
   ) {}
 
   async forProduct(productId: string, limit = 30) {
+    if (!(await this.areShown())) return [];
     return this.db
       .select(publicColumns)
       .from(reviews)
@@ -50,6 +51,7 @@ export class ReviewsService {
 
   /** Recent praise for the home page; each row names the item it is about. */
   async highlights(limit = 6) {
+    if (!(await this.areShown())) return [];
     return this.db
       .select({ ...publicColumns, productName: products.name, productSlug: products.slug, productImages: products.images })
       .from(reviews)
@@ -58,6 +60,10 @@ export class ReviewsService {
       .where(and(eq(reviews.status, 'published'), eq(reviews.rating, 5)))
       .orderBy(desc(reviews.createdAt))
       .limit(limit);
+  }
+
+  private async areShown(): Promise<boolean> {
+    return (await this.settings.get('reviews')).isEnabled;
   }
 
   async mine(productId: string, userId: string) {

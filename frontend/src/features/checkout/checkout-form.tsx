@@ -16,7 +16,7 @@ import { api, ApiError, messageOf } from '@/lib/api/browser';
 import type { OrderType, Receipt } from '@/lib/api/types';
 import { cx } from '@/lib/cx';
 import { minutes } from '@/lib/format';
-import { opensAt } from '@/lib/opening';
+import { opensAt, whyNoOrders } from '@/lib/opening';
 import { useStored } from '@/lib/use-stored';
 import { uuid } from '@/lib/uuid';
 import { useDetails, type CustomerDetails } from './details-store';
@@ -36,7 +36,8 @@ export function CheckoutForm() {
   const { lines, coupon, clear } = useTray();
   const { details, remember } = useDetails();
   const isReady = [useStored(useTray.persist), useStored(useDetails.persist), useStored(useHistory.persist)].every(Boolean);
-  const offered = typesOffered(ordering);
+  const offered = typesOffered(shop);
+  const refusal = whyNoOrders(shop) ?? (offered.length === 0 ? 'لا توجد طريقة استلام متاحة الآن.' : null);
 
   const [type, setType] = useState<OrderType>(offered[0] ?? 'pickup');
   const [location, setLocation] = useState<Coordinates | null>(null);
@@ -77,10 +78,9 @@ export function CheckoutForm() {
       </ClosedWindow>
     );
   }
-  if (!ordering.isAccepting || (!openState.isOpen && !ordering.acceptWhenClosed)) {
-    const opens = openState.changesAt && !openState.isOpen ? `نفتح ${opensAt(openState.changesAt, general.timeZone)}. ` : '';
+  if (refusal) {
     return (
-      <ClosedWindow title="ما نستقبل طلبات الآن" text={`${ordering.pausedMessage || opens}سفرتك محفوظة في هذا الجهاز إلى أن ترجع.`}>
+      <ClosedWindow title="ما نستقبل طلبات الآن" text={`${refusal} سفرتك محفوظة في هذا الجهاز إلى أن ترجع.`}>
         <ButtonLink href="/menu">تصفّح القائمة</ButtonLink>
       </ClosedWindow>
     );

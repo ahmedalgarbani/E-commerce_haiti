@@ -1,10 +1,10 @@
 import { MapPin, Phone, WhatsappLogo } from '@phosphor-icons/react/ssr';
 import type { Metadata } from 'next';
 import { PageHead } from '@/components/page-head';
-import { groupHours } from '@/features/shop/footer';
 import { getStorefront } from '@/lib/api/server';
 import type { Storefront } from '@/lib/api/types';
 import { minutes, money } from '@/lib/format';
+import { groupHours } from '@/lib/opening';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { general, contact } = await getStorefront();

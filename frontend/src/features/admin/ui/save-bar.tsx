@@ -1,9 +1,11 @@
 'use client';
 
 import { CircleNotch } from '@phosphor-icons/react/ssr';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { cx } from '@/lib/cx';
+import { askFirst } from './confirm';
 
 interface Props {
   isDirty: boolean;
@@ -13,14 +15,38 @@ interface Props {
   label?: string;
 }
 
-/** Rises from the bottom while there is something unsaved, and warns before the tab is closed on it. */
-export function SaveBar({ isDirty, isSaving, onUndo, label = 'احفظ التغييرات' }: Props) {
+/** The link this press would follow away from the page, if any. */
+function wayOut(event: MouseEvent): string | null {
+  const link = (event.target as Element).closest<HTMLAnchorElement>('a[href]');
+  const opensElsewhere = !link || link.target === '_blank' || link.origin !== location.origin || event.ctrlKey || event.metaKey || event.shiftKey;
+  return opensElsewhere || link.pathname === location.pathname ? null : link.href;
+}
+
+/** Holds people back while something is unsaved: by a question on our own links, by the browser's when the tab is closed. */
+function useGuard(isDirty: boolean): void {
+  const router = useRouter();
   useEffect(() => {
     if (!isDirty) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    const ask = (event: MouseEvent) => {
+      const href = wayOut(event);
+      if (!href) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void askFirst({ title: 'تخرج قبل الحفظ؟', text: 'ما غيّرته في هذه الشاشة سيضيع.', action: 'اخرج بلا حفظ' }).then((isSure) => isSure && router.push(href));
+    };
     addEventListener('beforeunload', warn);
-    return () => removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+    document.addEventListener('click', ask, true);
+    return () => {
+      removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', ask, true);
+    };
+  }, [isDirty, router]);
+}
+
+/** Rises from the bottom while there is something unsaved. */
+export function SaveBar({ isDirty, isSaving, onUndo, label = 'احفظ التغييرات' }: Props) {
+  useGuard(isDirty);
 
   return (
     <div
