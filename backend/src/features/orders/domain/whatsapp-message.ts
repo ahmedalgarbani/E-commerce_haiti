@@ -6,7 +6,6 @@ export interface MessageItem {
   name: string;
   quantity: number;
   unitPrice: number | null;
-  discount: number;
   options: ChosenOption[];
   custom: CustomDish | null;
   note: string;
@@ -101,8 +100,9 @@ export function composeOrderMessage(order: OrderMessage, detail: 'full' | 'short
   return lines.join('\n');
 }
 
+/** Prices before any discount, so they add up to the sum written under them. */
 function describeItem(item: MessageItem, money: (amount: number) => string, detail: 'full' | 'short'): string[] {
-  const price = item.unitPrice === null ? 'السعر يُحدد هنا' : money(item.unitPrice * item.quantity - item.discount);
+  const price = item.unitPrice === null ? 'السعر يُحدد هنا' : money(item.unitPrice * item.quantity);
   const title = item.custom ? `${item.name} (صنف خاص)` : item.name;
   const lines = [`• ${item.quantity} × ${title}: ${price}`];
   if (detail === 'short') return lines;

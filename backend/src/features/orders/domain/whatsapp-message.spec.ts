@@ -15,8 +15,8 @@ const order: OrderMessage = {
   scheduledFor: null,
   note: '',
   items: [
-    { name: 'سلتة', quantity: 2, unitPrice: 3000, discount: 600, options: [{ group: 'الحجم', choice: 'كبير', priceDelta: 0 }], custom: null, note: 'بدون حلبة' },
-    { name: 'كبسة ربيان', quantity: 1, unitPrice: null, discount: 0, options: [], custom: { ingredients: ['ربيان', 'أرز'], details: 'حار قليلًا', servings: 4, budget: 12000, image: null }, note: '' },
+    { name: 'سلتة', quantity: 2, unitPrice: 3000, options: [{ group: 'الحجم', choice: 'كبير', priceDelta: 0 }], custom: null, note: 'بدون حلبة' },
+    { name: 'كبسة ربيان', quantity: 1, unitPrice: null, options: [], custom: { ingredients: ['ربيان', 'أرز'], details: 'حار قليلًا', servings: 4, budget: 12000, image: null }, note: '' },
   ],
   subtotal: 6000,
   discount: 600,
@@ -36,7 +36,12 @@ describe('order message', () => {
     for (const part of ['1001', 'أحمد', '+967771234567', 'حدة', 'جوار الجامع', '15.3,44.2', 'الحجم: كبير', 'بدون حلبة', 'ربيان، أرز', 'حار قليلًا', '12,000 ر.ي', 'خصم الافتتاح', '*الإجمالي: 6,400 ر.ي*', 'https://example.com/order/abc']) {
       expect(message).toContain(part);
     }
-    expect(message).toContain('2 × سلتة: 5,400 ر.ي');
+  });
+
+  it('lists prices that add up to the sum, and takes the discount off after it', () => {
+    const message = composeOrderMessage(order);
+    expect(message).toContain('2 × سلتة: 6,000 ر.ي');
+    expect(message).toContain('المجموع: 6,000 ر.ي\nالخصم: 600 ر.ي (خصم الافتتاح)');
   });
 
   it('says that an unpriced dish is not in the total', () => {
