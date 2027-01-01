@@ -1,12 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, desc, eq, gt, gte, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
 import { slugify, uniqueSlug } from '../../common/arabic.js';
 import { imagePath, instant, optionalText, price, text, whole } from '../../common/fields.js';
 import { formatMoney } from '../../common/money.js';
 import { normalizePhone } from '../../common/phone.js';
-import { InjectDb, type Database, type Executor } from '../../database/database.module.js';
+import { InjectDb, type Database, type Executor, type Transaction } from '../../database/database.module.js';
 import { bookingStatus, eventBookings, events } from '../../database/schema/index.js';
 import { Ledger } from '../movements/ledger.js';
 import { formatInstant } from '../orders/checkout.service.js';
@@ -203,10 +203,24 @@ export class EventsService {
   }
 
   async setBookingStatus(bookingId: string, status: BookingStatus, actor: Actor) {
-    const [booking] = await this.db.update(eventBookings).set({ status }).where(eq(eventBookings.id, bookingId)).returning();
-    if (!booking) throw new NotFoundException('الحجز غير موجود');
+    const booking = await this.db.transaction(async (tx) => {
+      const [current] = await tx.select().from(eventBookings).where(eq(eventBookings.id, bookingId));
+      if (!current) throw new NotFoundException('الحجز غير موجود');
+      if (status === 'confirmed') await this.checkSeatsFor(current, tx);
+      const [saved] = await tx.update(eventBookings).set({ status }).where(eq(eventBookings.id, bookingId)).returning();
+      return saved!;
+    });
     await this.changed(`حجز رقم ${booking.number}: ${BOOKING_LABELS[status]}`, actor);
     return booking;
+  }
+
+  /** Seats of a cancelled booking, or of one left waiting too long, may have gone to others by now. */
+  private async checkSeatsFor({ id, eventId, guests }: typeof eventBookings.$inferSelect, tx: Transaction): Promise<void> {
+    const [event] = await tx.select({ capacity: events.capacity }).from(events).where(eq(events.id, eventId)).for('update');
+    if (!event || event.capacity === null) return;
+    const [others] = await tx.select({ taken: seatsTaken }).from(eventBookings).where(and(eq(eventBookings.eventId, eventId), ne(eventBookings.id, id)));
+    const left = Math.max(0, event.capacity - (others?.taken ?? 0));
+    if (guests > left) throw new ConflictException(`الحجز لعدد ${guests} والمقاعد المتبقية ${left}. زد مقاعد الفعالية أولًا ثم أكّده`);
   }
 
   private async countTaken(id: string, executor: Executor = this.db): Promise<number> {
