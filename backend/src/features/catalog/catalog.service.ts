@@ -4,6 +4,7 @@ import type { Actor } from '../../common/actor.js';
 import { slugify, uniqueSlug } from '../../common/arabic.js';
 import type { Page } from '../../common/fields.js';
 import { InjectDb, type Database, type Executor, type Transaction } from '../../database/database.module.js';
+import { lastPlace, saveOrder } from '../../database/ordering.js';
 import { categories, optionChoices, optionGroups, products } from '../../database/schema/index.js';
 import { Ledger } from '../movements/ledger.js';
 import { StorefrontCache } from '../settings/storefront-cache.js';
@@ -13,6 +14,7 @@ type Product = typeof products.$inferSelect;
 
 export const AVAILABILITY_LABELS: Record<Product['availability'], string> = { available: 'متوفر', sold_out: 'نفد' };
 const visibility = (isPublished: boolean) => (isPublished ? 'ظاهر' : 'مخفي');
+const lastIn = (categoryId: string) => lastPlace(products, eq(products.categoryId, categoryId));
 
 /** Management side of the menu. Every change worth tracing is written to the item's movements. */
 @Injectable()
@@ -47,7 +49,7 @@ export class CatalogService {
 
   async createCategory(input: CategoryInput, actor: Actor) {
     const slug = await uniqueSlug(slugify(input.name), (candidate) => this.isCategorySlugTaken(candidate));
-    const [category] = await this.db.insert(categories).values({ ...input, slug }).returning();
+    const [category] = await this.db.insert(categories).values({ ...input, slug, sortOrder: lastPlace(categories) }).returning();
     await this.ledger.staffDid('الأقسام', `أضاف قسم «${input.name}»`, actor);
     this.cache.refresh('menu');
     return category!;
@@ -59,6 +61,12 @@ export class CatalogService {
     await this.ledger.staffDid('الأقسام', `عدّل قسم «${category.name}»`, actor);
     this.cache.refresh('menu');
     return category;
+  }
+
+  async arrangeCategories(ids: string[], actor: Actor): Promise<void> {
+    await saveOrder(categories, ids, this.db);
+    await this.ledger.staffDid('الأقسام', 'غيّر ترتيب الأقسام', actor);
+    this.cache.refresh('menu');
   }
 
   async removeCategory(id: string, actor: Actor): Promise<void> {
@@ -136,7 +144,7 @@ export class CatalogService {
   async createProduct({ openingStock, optionGroups: groups, ...input }: NewProductInput, actor: Actor) {
     const slug = await uniqueSlug(slugify(input.name), (candidate) => this.isProductSlugTaken(candidate));
     const product = await this.db.transaction(async (tx) => {
-      const [created] = await tx.insert(products).values({ ...input, slug }).returning();
+      const [created] = await tx.insert(products).values({ ...input, slug, sortOrder: lastIn(input.categoryId) }).returning();
       await this.saveOptions(tx, created!.id, groups);
       await this.ledger.productChanged({ product: created!, type: 'created', to: String(input.price) }, actor, tx);
       if (input.trackStock && openingStock > 0) {
@@ -155,7 +163,12 @@ export class CatalogService {
   async updateProduct(id: string, { optionGroups: groups, ...input }: ProductInput, actor: Actor) {
     await this.db.transaction(async (tx) => {
       const before = await this.lockProduct(tx, id);
-      const [after] = await tx.update(products).set(input).where(eq(products.id, id)).returning();
+      const isMoved = before.categoryId !== input.categoryId;
+      const [after] = await tx
+        .update(products)
+        .set({ ...input, ...(isMoved && { sortOrder: lastIn(input.categoryId) }) })
+        .where(eq(products.id, id))
+        .returning();
       await this.saveOptions(tx, id, groups);
       await this.recordDifferences(before, after!, actor, tx);
     });
@@ -172,6 +185,12 @@ export class CatalogService {
     });
     this.cache.refresh('menu');
     return product;
+  }
+
+  async arrangeProducts(ids: string[], actor: Actor): Promise<void> {
+    await saveOrder(products, ids, this.db);
+    await this.ledger.staffDid('الأصناف', 'غيّر ترتيب الأصناف', actor);
+    this.cache.refresh('menu');
   }
 
   async removeProduct(id: string, actor: Actor): Promise<void> {

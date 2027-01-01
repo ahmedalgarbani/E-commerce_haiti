@@ -17,20 +17,29 @@ export const text = (label: string, max: number, min = 1) =>
 
 export const optionalText = (label: string, max: number) => z.string().trim().max(max, tooLong(label, max)).default('');
 
+/** For partial changes: left out means «as it was», which a default would erase. */
+export const textChange = (label: string, max: number) => optionalText(label, max).removeDefault().optional();
+
+const inDigits = (label: string) => `اكتب ${label} بالأرقام`;
+
 export const price = (label: string) =>
   z
-    .number({ error: `${label}: اكتب رقمًا` })
+    .number({ error: inDigits(label) })
     .min(0, `${label}: لا يُقبل رقم سالب`)
     .max(999_999_999, `${label}: الرقم كبير جدًا`);
 
 export const whole = (label: string, min: number, max: number) =>
   z
-    .number({ error: `${label}: اكتب رقمًا` })
+    .number({ error: inDigits(label) })
     .int(`${label}: اكتب عددًا بلا كسور`)
     .min(min, `${label}: أقل قيمة مقبولة ${min}`)
     .max(max, `${label}: أكبر قيمة مقبولة ${max}`);
 
 export const uuid = z.uuid({ error: 'المعرّف غير صحيح' });
+
+/** A list arranged by hand, sent as the ids in their new order. */
+export const arrangement = z.object({ ids: z.array(uuid).min(1).max(500) });
+export type Arrangement = z.infer<typeof arrangement>;
 
 export const instant = z.iso.datetime({ offset: true, error: 'التاريخ غير صحيح' }).transform((value) => new Date(value));
 

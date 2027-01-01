@@ -139,7 +139,6 @@ export const zoneInput = z.object({
   minOrder: price('الحد الأدنى').default(0),
   etaMinutes: whole('مدة التوصيل', 5, 600).default(45),
   isActive: z.boolean().default(true),
-  sortOrder: whole('الترتيب', 0, 9999).default(0),
 });
 
 export type ZoneInput = z.infer<typeof zoneInput>;

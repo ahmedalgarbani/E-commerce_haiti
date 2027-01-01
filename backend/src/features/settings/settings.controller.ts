@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import type { ZodType } from 'zod';
 import type { Actor } from '../../common/actor.js';
-import { uuid } from '../../common/fields.js';
+import { arrangement, uuid, type Arrangement } from '../../common/fields.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { Allow, CurrentActor } from '../auth/access.js';
 import { Ledger } from '../movements/ledger.js';
@@ -51,6 +51,14 @@ export class SettingsController {
     const zone = await this.settings.addZone(body);
     await this.changed(`أضاف منطقة التوصيل «${zone.name}»`, actor);
     return zone;
+  }
+
+  @Put('admin/zones/order')
+  @Allow('settings.manage')
+  @HttpCode(204)
+  async arrangeZones(@Body(new ZodPipe(arrangement)) { ids }: Arrangement, @CurrentActor() actor: Actor) {
+    await this.settings.arrangeZones(ids);
+    await this.changed('غيّر ترتيب مناطق التوصيل', actor);
   }
 
   @Put('admin/zones/:id')

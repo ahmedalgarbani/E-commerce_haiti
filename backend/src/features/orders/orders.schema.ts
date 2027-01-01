@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateRange, imagePath, instant, optionalText, pageQuery, price, searchTerm, text, uuid, whole } from '../../common/fields.js';
+import { dateRange, imagePath, instant, optionalText, pageQuery, price, searchTerm, text, textChange, uuid, whole } from '../../common/fields.js';
 import { orderStatus, orderType, paymentStatus } from '../../database/schema/orders.js';
 
 const productItem = z.object({
@@ -78,10 +78,11 @@ export const statusInput = z.object({
   note: optionalText('الملاحظة', 300),
 });
 
+/** Anything left out stays as it was agreed before. */
 export const pricingInput = z.object({
-  deliveryFee: price('رسوم التوصيل'),
-  adjustment: z.number().min(-99_999_999).max(99_999_999).default(0),
-  adjustmentNote: optionalText('سبب التعديل', 200),
+  deliveryFee: price('رسوم التوصيل').optional(),
+  adjustment: z.number().min(-99_999_999).max(99_999_999).optional(),
+  adjustmentNote: textChange('سبب التعديل', 200),
   customPrices: z.array(z.object({ itemId: uuid, unitPrice: price('سعر الصنف الخاص').nullable() })).max(60).default([]),
 });
 

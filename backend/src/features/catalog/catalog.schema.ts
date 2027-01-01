@@ -8,7 +8,6 @@ export const categoryInput = z.object({
   image: imagePath.nullable().default(null),
   isHighlighted: z.boolean().default(false),
   isPublished: z.boolean().default(true),
-  sortOrder: whole('الترتيب', 0, 9999).default(0),
 });
 
 const choice = z.object({
@@ -33,7 +32,7 @@ const optionGroup = z
   });
 
 export const productInput = z.object({
-  categoryId: uuid,
+  categoryId: z.uuid({ error: 'اختر القسم' }),
   name: text('اسم الصنف', 80, 2),
   summary: optionalText('الوصف القصير', 160),
   description: optionalText('الوصف الكامل', 2000),
@@ -49,7 +48,6 @@ export const productInput = z.object({
   availability: z.enum(['available', 'sold_out']).default('available'),
   trackStock: z.boolean().default(false),
   lowStockAt: whole('حد التنبيه', 0, 100_000).default(5),
-  sortOrder: whole('الترتيب', 0, 9999).default(0),
   optionGroups: z.array(optionGroup).max(12).default([]),
 });
 

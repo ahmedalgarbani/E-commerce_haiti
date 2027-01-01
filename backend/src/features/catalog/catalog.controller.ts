@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type { Actor } from '../../common/actor.js';
-import { uuid } from '../../common/fields.js';
+import { arrangement, uuid, type Arrangement } from '../../common/fields.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { Allow, CurrentActor } from '../auth/access.js';
 import {
@@ -51,6 +51,12 @@ export class CatalogAdminController {
     return this.catalog.createCategory(body, actor);
   }
 
+  @Put('categories/order')
+  @HttpCode(204)
+  arrangeCategories(@Body(new ZodPipe(arrangement)) { ids }: Arrangement, @CurrentActor() actor: Actor) {
+    return this.catalog.arrangeCategories(ids, actor);
+  }
+
   @Put('categories/:id')
   updateCategory(@Param('id', idParam) id: string, @Body(new ZodPipe(categoryInput)) body: CategoryInput, @CurrentActor() actor: Actor) {
     return this.catalog.updateCategory(id, body, actor);
@@ -82,6 +88,12 @@ export class CatalogAdminController {
   @Post('products')
   createProduct(@Body(new ZodPipe(newProductInput)) body: NewProductInput, @CurrentActor() actor: Actor) {
     return this.catalog.createProduct(body, actor);
+  }
+
+  @Put('products/order')
+  @HttpCode(204)
+  arrangeProducts(@Body(new ZodPipe(arrangement)) { ids }: Arrangement, @CurrentActor() actor: Actor) {
+    return this.catalog.arrangeProducts(ids, actor);
   }
 
   @Put('products/:id')

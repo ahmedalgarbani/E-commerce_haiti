@@ -139,6 +139,7 @@ export class OrdersService {
       if (order.status === 'cancelled' || order.status === 'abandoned') {
         throw new ConflictException('لا يمكن تعديل سعر طلب ملغي أو لم يكتمل');
       }
+      const { deliveryFee = order.deliveryFee, adjustment = order.adjustment, adjustmentNote = order.adjustmentNote } = input;
       const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
       const prices = new Map(input.customPrices.map((entry) => [entry.itemId, entry.unitPrice]));
       for (const item of items) {
@@ -148,13 +149,13 @@ export class OrdersService {
       }
 
       // A fee agreed by hand replaces both the usual fee and the offer that covered it.
-      const isFeeChanged = input.deliveryFee !== order.deliveryFee;
+      const isFeeChanged = deliveryFee !== order.deliveryFee;
       const deliveryDiscount = isFeeChanged ? 0 : order.deliveryDiscount;
       const droppedOffers = isFeeChanged ? order.appliedOffers.filter((offer) => offer.isOnDelivery) : [];
       if (isCommitted(order.status)) await this.offers.countUse(droppedOffers.map(({ id: offerId }) => offerId), -1, tx);
       const subtotal = roundMoney(items.reduce((sum, item) => sum + (item.unitPrice ?? 0) * item.quantity, 0), currency.decimals);
       const total = roundMoney(
-        subtotal - order.itemDiscount - order.orderDiscount + input.deliveryFee - deliveryDiscount + input.adjustment,
+        subtotal - order.itemDiscount - order.orderDiscount + deliveryFee - deliveryDiscount + adjustment,
         currency.decimals,
       );
       if (total < 0) throw new UnprocessableEntityException('الخصم أكبر من قيمة الطلب');
@@ -163,17 +164,17 @@ export class OrdersService {
         .update(orders)
         .set({
           subtotal,
-          deliveryFee: input.deliveryFee,
+          deliveryFee,
           deliveryDiscount,
           appliedOffers: order.appliedOffers.filter((offer) => !droppedOffers.includes(offer)),
-          adjustment: input.adjustment,
-          adjustmentNote: input.adjustmentNote,
+          adjustment,
+          adjustmentNote,
           total,
           hasUnpricedItems: items.some((item) => item.unitPrice === null),
         })
         .where(eq(orders.id, id));
       const summary = `الإجمالي من ${formatMoney(order.total, currency)} إلى ${formatMoney(total, currency)}`;
-      await this.ledger.orderNoted(id, 'pricing', summary, actor, input.adjustmentNote, tx);
+      await this.ledger.orderNoted(id, 'pricing', summary, actor, adjustmentNote, tx);
     });
     return this.get(id);
   }
@@ -246,7 +247,6 @@ export class OrdersService {
         availability: 'available',
         trackStock: false,
         lowStockAt: 5,
-        sortOrder: 0,
         optionGroups: [],
         openingStock: 0,
       },

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 import { InjectDb, type Database } from '../../database/database.module.js';
+import { lastPlace, saveOrder } from '../../database/ordering.js';
 import { deliveryZones, settings as settingsTable } from '../../database/schema/index.js';
 import { openState } from './domain/opening-hours.js';
 import { sections, type SectionName, type Settings, type ZoneInput } from './settings.schema.js';
@@ -49,7 +50,7 @@ export class SettingsService {
   }
 
   async addZone(input: ZoneInput) {
-    const [zone] = await this.db.insert(deliveryZones).values(input).returning();
+    const [zone] = await this.db.insert(deliveryZones).values({ ...input, sortOrder: lastPlace(deliveryZones) }).returning();
     return zone!;
   }
 
@@ -57,6 +58,10 @@ export class SettingsService {
     const [zone] = await this.db.update(deliveryZones).set(input).where(eq(deliveryZones.id, id)).returning();
     if (!zone) throw new NotFoundException('منطقة التوصيل غير موجودة');
     return zone;
+  }
+
+  arrangeZones(ids: string[]) {
+    return saveOrder(deliveryZones, ids, this.db);
   }
 
   async removeZone(id: string) {

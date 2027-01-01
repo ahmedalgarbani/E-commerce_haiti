@@ -29,7 +29,7 @@ export const activityQuery = z.object(filters);
 /** Staff type how many pieces came in, left, or were really counted on the shelf. */
 export const stockMovementInput = z
   .object({
-    productId: uuid,
+    productId: z.uuid({ error: 'اختر الصنف' }),
     type: z.enum(['stock_in', 'stock_out', 'adjustment']),
     quantity: whole('الكمية', 0, 1_000_000),
     note: optionalText('السبب', 200),
