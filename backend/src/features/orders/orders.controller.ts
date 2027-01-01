@@ -1,8 +1,9 @@
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
 import { uuid } from '../../common/fields.js';
+import { LIMITS } from '../../common/limits.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { Allow, CurrentActor, CurrentUser } from '../auth/access.js';
 import type { SignedInUser } from '../auth/sessions.service.js';
@@ -39,7 +40,7 @@ export class CheckoutController {
 
   @Post('basket/quote')
   @HttpCode(200)
-  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  @Throttle(LIMITS.quote)
   async quote(@Body(new ZodPipe(quoteInput)) body: QuoteInput) {
     const { lines, quote, coupon, leadHours } = await this.basket.price(body);
     return {
@@ -59,21 +60,21 @@ export class CheckoutController {
   }
 
   @Post('orders')
-  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   place(@Body(new ZodPipe(placeOrderInput)) body: PlaceOrderInput, @CurrentUser() user: SignedInUser | undefined) {
     return this.checkout.place(body, user);
   }
 
-  /** Every tracking page is first read by the web server, so all customers share one address here. */
+  /** Read by the web server on behalf of every customer, so there is no address to count by. */
   @Get('orders/:token')
-  @Throttle({ default: { limit: 1200, ttl: 60_000 } })
+  @SkipThrottle()
   track(@Param('token') token: string) {
     return this.checkout.track(token);
   }
 
   @Post('orders/:token/whatsapp')
   @HttpCode(204)
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   whatsappOpened(@Param('token') token: string) {
     return this.checkout.whatsappOpened(token);
   }

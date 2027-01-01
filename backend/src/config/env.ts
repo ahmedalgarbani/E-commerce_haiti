@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs';
 import { z } from 'zod';
+
+// Development keeps its settings in a file. Containers are given theirs from outside.
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -13,14 +17,16 @@ const schema = z.object({
   ADMIN_EMAIL: z.string().email().default('admin@example.com'),
   /** Left empty on purpose: the first start then creates a random password and prints it once. */
   ADMIN_PASSWORD: z.string().default(''),
-  /** Number that receives the orders, international digits without "+". Read on the first start only. */
-  RESTAURANT_WHATSAPP: z.string().regex(/^(\d{8,15})?$/, 'international digits without "+"').default(''),
+  /** Number that receives the orders, with its country code. Read on the first start only. */
+  RESTAURANT_WHATSAPP: z
+    .string()
+    .default('')
+    .transform((value) => value.replace(/\D/g, '').replace(/^00/, ''))
+    .pipe(z.string().regex(/^([1-9]\d{7,14})?$/, 'the full number with its country code, such as 967771234567')),
   SEED_SAMPLE_MENU: z
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
-  /** How many reverse proxies sit in front of this service, for reading the visitor address. */
-  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
 });
 
 const parsed = schema.safeParse(process.env);

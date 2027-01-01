@@ -8,13 +8,15 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AppModule } from './app.module.js';
+import { QuietLogger } from './common/quiet-logger.js';
 import { env } from './config/env.js';
 
 const SAMPLES_DIR = fileURLToPath(new URL('../samples', import.meta.url));
 
-const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false, logger: new QuietLogger() });
 
-app.set('trust proxy', env.TRUSTED_PROXY_HOPS);
+// Only the gateway can reach this service, and it names the real visitor. Request limits depend on that.
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(cookieParser());

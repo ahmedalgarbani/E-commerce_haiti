@@ -1,8 +1,9 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { password, text } from '../../common/fields.js';
+import { LIMITS } from '../../common/limits.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import {
   clearSessionCookie,
@@ -40,13 +41,13 @@ export class AuthController {
   ) {}
 
   @Get('me')
-  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @SkipThrottle()
   me(@CurrentUser() user: SignedInUser | undefined) {
     return { user: user ?? null };
   }
 
   @Post('register')
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   async register(
     @Body(new ZodPipe(registration)) body: z.infer<typeof registration>,
     @Res({ passthrough: true }) response: Response,
@@ -58,7 +59,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  @Throttle({ default: { limit: 8, ttl: 60_000 } })
+  @Throttle(LIMITS.password)
   async login(
     @Body(new ZodPipe(login)) body: z.infer<typeof login>,
     @Res({ passthrough: true }) response: Response,
@@ -79,7 +80,7 @@ export class AuthController {
   @Post('password')
   @HttpCode(204)
   @SignedIn()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle(LIMITS.password)
   async changePassword(
     @Body(new ZodPipe(passwordChange)) body: z.infer<typeof passwordChange>,
     @CurrentUser() user: SignedInUser,

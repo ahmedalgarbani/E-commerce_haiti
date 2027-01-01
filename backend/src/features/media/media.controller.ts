@@ -1,6 +1,7 @@
 import { BadRequestException, Controller, Post, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { LIMITS } from '../../common/limits.js';
 import { Allow } from '../auth/access.js';
 import { MediaService } from './media.service.js';
 
@@ -20,7 +21,7 @@ export class MediaController {
   /** A guest may attach one picture to a dish they describe. */
   @Post('custom-dish/picture')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 6 * MEGABYTE, files: 1 } }))
   uploadReference(@UploadedFile() file: Express.Multer.File | undefined) {
     return this.save(file);

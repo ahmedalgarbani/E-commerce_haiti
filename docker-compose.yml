@@ -1,0 +1,76 @@
+name: restaurant-store
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  # Knows the real address of every visitor, which the limits in the API depend on.
+  gateway:
+    <<: *service
+    image: caddy:2-alpine
+    ports:
+      - '${HTTP_PORT:-3000}:80'
+      - '${HTTPS_PORT:-3443}:443'
+      - '${HTTPS_PORT:-3443}:443/udp'
+    environment:
+      SITE_ADDRESS: ${DOMAIN:-:80}
+    volumes:
+      - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    <<: *service
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      PUBLIC_URL: &public-url ${PUBLIC_URL:-http${DOMAIN:+s}://${DOMAIN:-localhost:${HTTP_PORT:-3000}}}
+      REVALIDATE_SECRET: &secret ${REVALIDATE_SECRET:-inside-only}
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://shop:${DB_PASSWORD:-inside-only}@db:5432/shop
+      PUBLIC_URL: *public-url
+      WEB_INTERNAL_URL: http://web:3000
+      REVALIDATE_SECRET: *secret
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RESTAURANT_WHATSAPP: ${RESTAURANT_WHATSAPP:-}
+      SEED_SAMPLE_MENU: ${SEED_SAMPLE_MENU:-true}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    <<: *service
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-inside-only}
+      POSTGRES_DB: shop
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'shop', '-d', 'shop']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  database:
+  uploads:
+  certificates:

@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Use
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { Actor } from '../../common/actor.js';
 import { uuid } from '../../common/fields.js';
+import { LIMITS } from '../../common/limits.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { Allow, CurrentActor, CurrentUser, CustomersOnly } from '../auth/access.js';
 import type { SignedInUser } from '../auth/sessions.service.js';
@@ -32,7 +33,7 @@ export class ReviewsController {
   @Post('reviews')
   @CustomersOnly()
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   write(@Body(new ZodPipe(reviewInput)) body: ReviewInput, @CurrentUser() user: SignedInUser) {
     return this.reviews.write(body, user);
   }

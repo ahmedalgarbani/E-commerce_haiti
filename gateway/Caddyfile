@@ -1,0 +1,19 @@
+# The only way in from outside. A domain as the address brings its HTTPS certificate by itself.
+{$SITE_ADDRESS}
+
+encode zstd gzip
+header Strict-Transport-Security "max-age=15768000"
+
+@api path /api/* /uploads/* /samples/*
+handle @api {
+	reverse_proxy api:4000
+}
+
+# For the API alone, which asks from inside.
+handle /internal/* {
+	respond 404
+}
+
+handle {
+	reverse_proxy web:3000
+}

@@ -3,6 +3,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
 import { uuid } from '../../common/fields.js';
+import { LIMITS } from '../../common/limits.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { Allow, CurrentActor } from '../auth/access.js';
 import { bookingInput, bookingStatusInput, eventInput, EventsService, type BookingInput, type EventInput } from './events.service.js';
@@ -25,7 +26,7 @@ export class EventsController {
 
   @Post(':slug/bookings')
   @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle(LIMITS.submit)
   book(@Param('slug') slug: string, @Body(new ZodPipe(bookingInput)) body: BookingInput) {
     return this.events.book(slug, body);
   }

@@ -11,7 +11,7 @@ const FALLBACK: Record<number, string> = {
   [HttpStatus.FORBIDDEN]: 'ليست لديك صلاحية لهذا الإجراء',
   [HttpStatus.NOT_FOUND]: 'العنصر المطلوب غير موجود',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'حجم الملف أكبر من المسموح',
-  [HttpStatus.TOO_MANY_REQUESTS]: 'محاولات كثيرة، انتظر دقيقة ثم أعد المحاولة',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة',
 };
 
 const UNIQUE_VIOLATION = '23505';
