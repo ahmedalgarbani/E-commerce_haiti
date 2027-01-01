@@ -46,6 +46,9 @@ export function useSend<Input = void, Output = unknown>(send: (input: Input) => 
 
 const isRefusal = (error: unknown) => error instanceof ApiError && error.status >= 400 && error.status < 500;
 
+/** A colleague changed or removed it a moment ago, so the screen no longer tells the truth. */
+const isOutdated = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 409);
+
 /** The same address answers a signed-out person with the sign-in form, then carries on from where they were. */
 function askToSignIn(error: unknown): void {
   if (error instanceof ApiError && error.status === 401) location.reload();
@@ -59,6 +62,7 @@ function makeClient(): QueryClient {
       onError: (error) => {
         askToSignIn(error);
         toast.problem(messageOf(error));
+        if (isOutdated(error)) void client.invalidateQueries();
       },
       onSuccess: () => client.invalidateQueries(),
     }),

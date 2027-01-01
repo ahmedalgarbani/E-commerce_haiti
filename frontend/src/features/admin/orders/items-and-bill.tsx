@@ -14,7 +14,9 @@ import { AgreementForm } from './agreement-form';
 /** What was ordered and what it costs. Whatever the chat changes is written in right here. */
 export function ItemsAndBill({ order }: { order: OrderDetail }) {
   const mayChange = useCan('orders.pricing') && order.status !== 'cancelled' && order.status !== 'abandoned';
-  const [isEditing, setIsEditing] = useState(order.hasUnpricedItems && mayChange);
+  const [wantsToEdit, setWantsToEdit] = useState(order.hasUnpricedItems);
+  // The order may be cancelled while the form is open, here or by a colleague.
+  const isEditing = wantsToEdit && mayChange;
   // Fresh fields for every saved state of the order, so the form never shows an old price or quantity.
   const version = JSON.stringify([order.total, order.items.map(({ id, quantity, unitPrice }) => [id, quantity, unitPrice])]);
   return (
@@ -22,13 +24,13 @@ export function ItemsAndBill({ order }: { order: OrderDetail }) {
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="text-2xl">الأصناف والحساب</h2>
         {mayChange && !isEditing && (
-          <Button look="outline" size="sm" onClick={() => setIsEditing(true)}>
+          <Button look="outline" size="sm" onClick={() => setWantsToEdit(true)}>
             <PencilSimple size={17} weight="bold" />
             عدّل الطلب
           </Button>
         )}
       </div>
-      {isEditing ? <AgreementForm key={version} order={order} onClose={() => setIsEditing(false)} /> : <Settled order={order} />}
+      {isEditing ? <AgreementForm key={version} order={order} onClose={() => setWantsToEdit(false)} /> : <Settled order={order} />}
     </section>
   );
 }
