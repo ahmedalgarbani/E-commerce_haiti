@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, NotFoundException, Param, Patch, Query
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
-import { pageQuery, password, searchTerm, uuid } from '../../common/fields.js';
+import { pageQuery, password, searchTerm, someChange, uuid } from '../../common/fields.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { InjectDb, type Database } from '../../database/database.module.js';
 import { orders, reviews, users } from '../../database/schema/index.js';
@@ -15,7 +15,7 @@ const accountQuery = z.object({ ...pageQuery, q: searchTerm });
 const customerQuery = accountQuery.extend({ sort: z.enum(['recent', 'orders', 'spent']).default('recent') });
 const accountPatch = z
   .object({ isActive: z.boolean().optional(), password: password.optional() })
-  .refine((patch) => patch.isActive !== undefined || patch.password !== undefined, 'لا يوجد تغيير');
+  .refine(...someChange);
 
 type AccountQuery = z.infer<typeof accountQuery>;
 type CustomerQuery = z.infer<typeof customerQuery>;

@@ -20,6 +20,9 @@ export const optionalText = (label: string, max: number) => z.string().trim().ma
 /** For partial changes: left out means «as it was», which a default would erase. */
 export const textChange = (label: string, max: number) => optionalText(label, max).removeDefault().optional();
 
+/** For changes that send only some fields: `.refine(...someChange)` refuses one that sends none. */
+export const someChange = [(change: object) => Object.values(change).some((value) => value !== undefined), 'لا يوجد تغيير'] as const;
+
 const inDigits = (label: string) => `اكتب ${label} بالأرقام`;
 
 export const price = (label: string) =>

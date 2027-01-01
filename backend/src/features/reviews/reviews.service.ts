@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { and, avg, count, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Actor } from '../../common/actor.js';
-import { optionalText, pageQuery, textChange, uuid, whole, type Page } from '../../common/fields.js';
+import { optionalText, pageQuery, someChange, textChange, uuid, whole, type Page } from '../../common/fields.js';
 import { InjectDb, type Database, type Transaction } from '../../database/database.module.js';
 import { orderItems, orders, products, reviews, reviewStatus, users } from '../../database/schema/index.js';
 import type { SignedInUser } from '../auth/sessions.service.js';
@@ -18,10 +18,9 @@ export const reviewInput = z.object({
   orderToken: z.string().max(60).nullable().default(null),
 });
 
-export const moderationInput = z.object({
-  status: z.enum(reviewStatus.enumValues).optional(),
-  reply: textChange('الرد', 600),
-});
+export const moderationInput = z
+  .object({ status: z.enum(reviewStatus.enumValues).optional(), reply: textChange('الرد', 600) })
+  .refine(...someChange);
 
 export const reviewQuery = z.object({ ...pageQuery, status: z.enum(reviewStatus.enumValues).optional() });
 

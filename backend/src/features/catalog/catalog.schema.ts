@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { imagePath, optionalText, pageQuery, price, searchTerm, text, uuid, whole } from '../../common/fields.js';
+import { imagePath, optionalText, pageQuery, price, searchTerm, someChange, text, uuid, whole } from '../../common/fields.js';
 
 export const categoryInput = z.object({
   name: text('اسم القسم', 40, 2),
@@ -62,7 +62,7 @@ export const productSwitches = z
     availability: z.enum(['available', 'sold_out']).optional(),
     isFeatured: z.boolean().optional(),
   })
-  .refine((patch) => Object.values(patch).some((value) => value !== undefined), 'لا يوجد تغيير');
+  .refine(...someChange);
 
 export const productQuery = z.object({
   ...pageQuery,
