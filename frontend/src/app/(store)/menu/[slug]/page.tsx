@@ -12,7 +12,7 @@ import { Reviews } from '@/features/reviews/reviews';
 import { Stars } from '@/features/reviews/stars';
 import { getMenu, getProduct, getReviews, getStorefront } from '@/lib/api/server';
 import { hours, minutes, PEOPLE, plural, REVIEWS } from '@/lib/format';
-import { productData, trailData } from '@/lib/seo';
+import { linkCard, productData, trailData } from '@/lib/seo';
 import { patternAt, toneAt } from '@/lib/tones';
 
 interface Props {
@@ -22,14 +22,14 @@ interface Props {
 const find = async (params: Props['params']) => getProduct(decodeURIComponent((await params).slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await find(params);
+  const [product, shop] = await Promise.all([find(params), getStorefront()]);
   if (!product) return {};
   const description = product.summary || product.description;
   return {
     title: product.name,
     description,
     alternates: { canonical: `/menu/${product.slug}` },
-    openGraph: { title: product.name, description, images: product.images.slice(0, 1) },
+    openGraph: { title: product.name, description, images: linkCard(shop, product.images[0]) },
   };
 }
 

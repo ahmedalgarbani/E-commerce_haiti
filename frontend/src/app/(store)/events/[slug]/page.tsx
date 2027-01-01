@@ -7,7 +7,7 @@ import { StructuredData } from '@/components/structured-data';
 import { BookingForm } from '@/features/events/booking-form';
 import { getEvent, getStorefront } from '@/lib/api/server';
 import { clock, longDate, money } from '@/lib/format';
-import { eventData, trailData } from '@/lib/seo';
+import { eventData, linkCard, trailData } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -16,13 +16,13 @@ interface Props {
 const find = async (params: Props['params']) => getEvent(decodeURIComponent((await params).slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const event = await find(params);
+  const [event, shop] = await Promise.all([find(params), getStorefront()]);
   if (!event) return {};
   return {
     title: event.title,
     description: event.summary || event.description.slice(0, 160),
     alternates: { canonical: `/events/${event.slug}` },
-    openGraph: { title: event.title, description: event.summary, images: event.image ? [event.image] : undefined },
+    openGraph: { title: event.title, description: event.summary, images: linkCard(shop, event.image) },
   };
 }
 

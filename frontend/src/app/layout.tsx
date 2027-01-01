@@ -5,12 +5,13 @@ import { preload } from 'react-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeScript } from '@/features/shop/theme-script';
 import { getStorefront } from '@/lib/api/server';
-import { SITE_URL } from '@/lib/seo';
+import { linkCard, SITE_URL } from '@/lib/seo';
 import { themeCss, wallColor } from '@/lib/theme/theme';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { general, seo } = await getStorefront();
+  const shop = await getStorefront();
+  const { general, seo } = shop;
   const title = seo.title || general.name;
   return {
     metadataBase: new URL(SITE_URL),
@@ -22,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     verification: seo.googleVerification ? { google: seo.googleVerification } : undefined,
     formatDetection: { telephone: false },
     icons: { icon: general.logo ?? '/brand/icon.svg', apple: '/brand/icon-180.png' },
-    openGraph: { type: 'website', locale: 'ar_YE', siteName: general.name, title, description: seo.description, images: [seo.image ?? '/share.jpg'] },
+    openGraph: { type: 'website', locale: 'ar_YE', siteName: general.name, title, description: seo.description, images: linkCard(shop) },
     twitter: { card: 'summary_large_image' },
   };
 }

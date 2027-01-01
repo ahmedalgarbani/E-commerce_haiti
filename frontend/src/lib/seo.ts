@@ -4,6 +4,15 @@ export const SITE_URL = (process.env.PUBLIC_URL ?? 'http://localhost:3000').repl
 
 export const absolute = (path: string) => new URL(path, SITE_URL).toString();
 
+/**
+ * The picture on the card that chats draw for a link: the page's own, else the one chosen in the
+ * settings. The API keeps a JPG of every picture for this, because not every app reads WebP.
+ */
+export function linkCard({ seo }: Storefront, picture?: string | null): string[] {
+  const chosen = picture ?? seo.image;
+  return [chosen ? chosen.replace(/\/1200\.webp$/, '/card.jpg') : '/share.jpg'];
+}
+
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const restaurantId = () => `${SITE_URL}/#restaurant`;
